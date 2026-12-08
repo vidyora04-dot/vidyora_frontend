@@ -41,6 +41,12 @@ website/
 ```
 
 All URLs are absolute (`/assets/...`, `/courses/...`) because the site is served at the root.
+
+**Site origin (SEO links).** Canonical links, `og:url` / `og:image`, `sitemap.xml` and the `Sitemap:` line in
+`robots.txt` need a full origin. The repository keeps `http://localhost:5000`; for production run
+`node scripts/set-site-origin.mjs https://your-domain [path/to/website] [--dry-run]` (Node built-ins only). It detects
+the origin currently in the files (from `sitemap.xml`), rewrites it everywhere in `*.html`, `sitemap.xml` and
+`robots.txt`, and is idempotent (`--show` prints the current origin). See `docs/DEPLOY.md`.
 Portal links: `/portal/login.html` ("Student login" — header, hero, footer, home band) and
 `/portal/register.html` (Get started).
 

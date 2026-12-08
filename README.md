@@ -19,3 +19,11 @@ cd vidyora_backend && ./scripts/start.sh
 Open http://localhost:5000/ and http://localhost:5000/portal/login.html.
 The backend picks up `../vidyora_frontend/website` and `../vidyora_frontend/portal` automatically.
 API contract: `docs/ARCHITECTURE.md` in the backend repo.
+
+## CI and deploy
+
+CI (`.github/workflows/ci.yml`) runs `node .github/scripts/check-frontend.mjs .` — `node --check` on all JS,
+JSON/manifest parse, no external CDN assets, no secrets, local asset links exist. No backend needed; run it locally the same way.
+
+Production: the backend repo's `docker compose up -d --build` builds one image with this repo as the `frontend` build
+context — see `docs/DEPLOY.md` in **vidyora_backend**.

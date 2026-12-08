@@ -12,8 +12,9 @@
 }
 .btn:hover { text-decoration: none; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
-.btn--primary { background: var(--c-teal); color: #fff; }
-.btn--primary:hover { background: var(--c-teal-700); }
+/* teal-700 keeps white label text at WCAG AA (5.3:1); brand teal alone is 4.1:1 — same choice as the website */
+.btn--primary { background: var(--c-teal-700); color: #fff; }
+.btn--primary:hover { background: #0F5E5A; }
 .btn--dark { background: var(--c-navy); color: #fff; }
 .btn--dark:hover { background: var(--c-navy-600); }
 .btn--secondary { background: var(--c-surface); border-color: var(--c-border-strong); }

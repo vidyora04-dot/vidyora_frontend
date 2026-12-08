@@ -14,7 +14,7 @@ portal/
 ├── live.html?class=<id>  recording.html?id=   v4: VIDYORA Live classroom, recording player
 ├── manifest.webmanifest  sw.js          PWA (scope /portal/)
 ├── admin/  {index,reports,users,courses,batches,classes,materials,tests,test-edit,assignments,assignment,
-│            enquiries,announcements,roles,settings,ai,audit,recordings,youtube}.html
+│            enquiries,announcements,roles,settings,ai,audit,recordings,youtube,email}.html
 ├── teacher/{index,batches,classes,materials,tests,test-edit,assignments,assignment,doubts,announcements,recordings}.html
 ├── student/{index,courses,timetable,materials,tests,test,result,assignments,doubts,progress,attendance,recordings}.html
 └── assets/
@@ -122,6 +122,12 @@ Recording runs in the host's tab: keep it open and in the foreground (background
 Safari: no `captureStream` on canvas in older versions (Record button hidden when unsupported), WebM recordings play
 in Safari 17.4+; iOS has no screen share (button hidden on phones). MediaRecorder WebM files have no duration header,
 so some players show the length only after loading.
+
+## v5 features (see ../docs/ARCHITECTURE.md §28)
+
+| Area | What | API |
+|---|---|---|
+| Email (`settings.manage`, super admin) | `admin/email.html` (menu Administration → Email): delivery card (SMTP vs dev outbox, sender, host — never user/password), "Send test email" form (result in an `aria-live` region, 429 explained), SMTP setup guide for `backend/.env` (open by default in outbox mode), outbox table (kind filter in `?kind=`, pagination, status + error). **View** opens the mail in a modal: HTML only inside `<iframe sandbox="" srcdoc>` (no scripts, no same-origin), plain text in a `<pre>`; `redacted:true` (password-reset bodies in production) shows a notice instead | `/email/status`, `/email/outbox`, `/email/outbox/:id`, `POST /email/test` |
 
 ## Adding a page
 

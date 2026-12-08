@@ -63,3 +63,33 @@
 .yt-redirect code { font-size: 13px; min-width: 0; }
 .rec-cell { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .rec-cell { text-align: right; } }
+
+/* v5: Email page (admin/email.html, §28.3) */
+.em-dl { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0; }
+.em-dl > div { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: baseline; min-width: 0; }
+.em-dl dt { font-size: 12px; font-weight: 600; color: var(--c-muted); min-width: 92px; }
+.em-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.em-dl--meta { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top: 0; }
+.em-result { margin-top: var(--sp-3); }
+.em-guide { margin-bottom: var(--sp-4); }
+.em-details > summary { cursor: pointer; list-style-position: outside; margin-left: 1.1rem; }
+.em-details > summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.em-summary { display: inline; margin: 0; }
+.em-details[open] > summary { margin-bottom: var(--sp-3); }
+.em-env, .em-pre { margin: var(--sp-2) 0 0; padding: var(--sp-3); background: #F6F8FA; border: 1px solid var(--c-border); border-radius: var(--radius-sm);
+  font-size: 13px; overflow-x: auto; max-width: 100%; }
+.em-pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 55vh; overflow-y: auto; }
+.em-env:focus-visible, .em-pre:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.em-outbox-head { flex-wrap: wrap; gap: var(--sp-3); align-items: flex-end; }
+.em-filters { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: flex-end; }
+.em-filters .field { margin: 0; min-width: 160px; }
+.em-to, .em-subject, .em-err { overflow-wrap: anywhere; }
+.em-err { color: var(--c-danger); max-width: 260px; }
+.em-frame { display: block; width: 100%; height: min(60vh, 560px); border: 1px solid var(--c-border); border-radius: var(--radius-sm); background: #fff; }
+.em-text { margin-top: var(--sp-3); }
+.em-text > summary { margin-left: 0; list-style-position: inside; font-weight: 600; font-size: var(--fs-sm, 14px); }
+@media (max-width: 640px) {
+  .em-filters, .em-filters .field { width: 100%; }
+  .em-err { max-width: none; text-align: right; }
+  .em-frame { height: 55vh; }
+}

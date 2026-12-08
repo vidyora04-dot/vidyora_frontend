@@ -102,7 +102,7 @@ function renderDisabled() {
       ${hasPermission(user, 'ai.manage') ? html`<a class="btn btn--secondary" href="/portal/admin/ai.html">${icon('settings', 16)} AI assistant settings</a>` : ''}
     </div>
     <div class="ai-composer ai-composer--disabled" aria-hidden="true">
-      <textarea class="textarea" rows="2" disabled placeholder="The AI assistant is switched off"></textarea>
+      <textarea class="textarea" rows="2" disabled aria-label="Message (the AI assistant is switched off)" placeholder="The AI assistant is switched off"></textarea>
       <button type="button" class="btn btn--primary" disabled>${icon('send', 16)} Send</button>
     </div>
   </section>`);

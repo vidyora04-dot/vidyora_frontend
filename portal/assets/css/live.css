@@ -187,7 +187,7 @@
 .lv-ctl:hover { background: #26425a; }
 .lv-ctl:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .lv-ctl.is-off { background: #5c1a13; color: #ffd9d3; }
-.lv-ctl.is-active { background: var(--c-teal); color: #fff; }
+.lv-ctl.is-active { background: var(--c-teal-700); color: #fff; }
 .lv-ctl.is-rec { background: var(--c-danger); color: #fff; }
 .lv-ctl:disabled { opacity: .55; cursor: not-allowed; }
 .lv-ctl[hidden] { display: none; }

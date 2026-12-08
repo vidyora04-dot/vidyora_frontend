@@ -36,6 +36,7 @@ export const MENUS = {
       items: [
         { key: 'roles', label: 'Roles & permissions', href: '/portal/admin/roles.html', icon: 'shield', permission: 'roles.read' },
         { key: 'settings', label: 'Site settings', href: '/portal/admin/settings.html', icon: 'settings', permission: 'settings.manage' },
+        { key: 'email', label: 'Email', href: '/portal/admin/email.html', icon: 'mail', permission: 'settings.manage' },
         { key: 'ai', label: 'AI assistant settings', href: '/portal/admin/ai.html', icon: 'sparkles', permission: 'ai.manage' },
         { key: 'youtube', label: 'YouTube channel', href: '/portal/admin/youtube.html', icon: 'video', permission: 'youtube.manage' },
         { key: 'audit', label: 'Audit log', href: '/portal/admin/audit.html', icon: 'activity', permission: 'audit.read' },
