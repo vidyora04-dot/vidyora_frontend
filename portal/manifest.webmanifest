@@ -1,0 +1,19 @@
+{
+  "name": "VIDYORA Portal",
+  "short_name": "VIDYORA",
+  "description": "VIDYORA learning portal — live classes, materials, tests, assignments and doubts.",
+  "id": "/portal/",
+  "start_url": "/portal/",
+  "scope": "/portal/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "en-IN",
+  "theme_color": "#17344A",
+  "background_color": "#F7F9FB",
+  "icons": [
+    { "src": "/portal/assets/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/portal/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/portal/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/portal/assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

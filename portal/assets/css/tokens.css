@@ -1,0 +1,67 @@
+/* VIDYORA portal — design tokens (see docs/ARCHITECTURE.md §9) */
+:root {
+  /* Brand */
+  --c-navy: #17344A;
+  --c-navy-700: #122a3c;
+  --c-navy-600: #1f4560;
+  --c-teal: #1A8C86;
+  --c-teal-700: #147570;
+  --c-teal-light: #E6F2F1;
+
+  /* Neutrals */
+  --c-ink: #1F2933;
+  --c-muted: #5B6B7A;
+  --c-border: #E3E8EE;
+  --c-border-strong: #cfd7e0;
+  --c-bg: #F7F9FB;
+  --c-surface: #FFFFFF;
+  --c-surface-2: #F1F4F7;
+
+  /* Status */
+  --c-success: #1E8E5A;
+  --c-success-bg: #E5F4EC;
+  --c-warning: #C98A12;
+  --c-warning-ink: #8a5d06;
+  --c-warning-bg: #FBF1DC;
+  --c-danger: #C0392B;
+  --c-danger-bg: #FBE8E6;
+  --c-info: #2563a6;
+  --c-info-bg: #E6EFF9;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.9375rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+
+  /* Spacing (4px scale) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  /* Shape & depth */
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(23, 52, 74, 0.06);
+  --shadow: 0 1px 3px rgba(23, 52, 74, 0.08), 0 4px 12px rgba(23, 52, 74, 0.05);
+  --shadow-lg: 0 12px 40px rgba(23, 52, 74, 0.22);
+  --focus-ring: 0 0 0 3px rgba(26, 140, 134, 0.45);
+
+  /* Layout */
+  --sidebar-w: 252px;
+  --topbar-h: 60px;
+  --content-max: 1280px;
+  --t-fast: 120ms ease;
+}

@@ -1,0 +1,162 @@
+# VIDYORA Portal
+
+This is the logged-in web app for VIDYORA: login and registration, plus the admin, teacher and student areas. It is plain HTML, vanilla JS (ES modules) and CSS. There is no framework, no build step and no CDN, so it works offline.
+
+The backend serves it at `http://localhost:5000/portal/` and the API lives on the same origin at `/api/v1`. The API contract, permissions and design tokens are in `../docs/ARCHITECTURE.md`.
+
+## Structure
+
+```
+portal/
+├── index.html            → redirects by role (admin/teacher/student) or to login
+├── login.html  register.html  forgot-password.html  reset-password.html
+├── profile.html  notifications.html  ai.html  offline.html  403.html
+├── live.html?class=<id>  recording.html?id=   v4: VIDYORA Live classroom, recording player
+├── manifest.webmanifest  sw.js          PWA (scope /portal/)
+├── admin/  {index,reports,users,courses,batches,classes,materials,tests,test-edit,assignments,assignment,
+│            enquiries,announcements,roles,settings,ai,audit,recordings,youtube}.html
+├── teacher/{index,batches,classes,materials,tests,test-edit,assignments,assignment,doubts,announcements,recordings}.html
+├── student/{index,courses,timetable,materials,tests,test,result,assignments,doubts,progress,attendance,recordings}.html
+└── assets/
+    ├── favicon.svg
+    ├── css/
+    │   ├── tokens.css      design tokens (colours, spacing, radius, fonts)
+    │   ├── base.css        reset, typography, utilities
+    │   ├── layout.css      app shell (sidebar + topbar, mobile off-canvas), auth pages
+    │   └── components.css  buttons, forms, tables, cards, stats, badges, tabs, modal,
+    │                       toast, states, pagination, permissions matrix …
+    └── js/
+        ├── core/
+        │   ├── api.js      the ONLY place that calls the backend (fetch wrapper, ApiError, 401 → login,
+        │   │               apiUrl() for file links, upload() = XHR multipart with progress + abort)
+        │   ├── auth.js     getMe (cached), hasPermission, requireAuth, logout, safeNext
+        │   ├── shell.js    bootPage(): guard + sidebar/topbar (with notification bell); pageHeader()
+        │   ├── notifications.js  topbar bell: unread badge, 60 s polling (visible tab only), dropdown of
+        │   │               the latest 8, mark read / all read; item renderer shared with notifications.html
+        │   ├── menu.js     sidebar config per area, each item has a required permission
+        │   ├── ui.js       formatting (en-IN / IST), states, toast, modal/confirm, forms, tables, tabs
+        │   ├── html.js     auto-escaping html`` tagged template + escapeHtml
+        │   └── icons.js    inline SVG icons
+        └── pages/
+            ├── auth/       index (role redirect), login, register, forbidden, brand panel
+            ├── shared/     profile, notifications page, constants, lookups, render helpers, and modules
+            │               shared by admin + teacher: batches (+ Progress tab), classes (Start/End,
+            │               copy link), attendance (modal), materials (upload/link), material-links,
+            │               tests (list/meta/publish/close/results), test-edit (question editor),
+            │               announcements; charts (inline SVG/CSS, table fallback); progress view
+            ├── live/       v4 VIDYORA Live: live.js (pre-join + room UI), signaling.js (WebSocket + backoff),
+            │               peer.js (RTCPeerConnection per peer), audio.js (levels), whiteboard.js, recorder.js, icons.js
+            ├── recording.js  v4 player (recording.html)
+            ├── admin/      one module per admin page
+            ├── teacher/    one module per teacher page
+            └── student/    one module per student page (+ common.js)
+```
+
+Every HTML file is a thin shell (with the PWA head tags). It loads the four stylesheets and one page module from `assets/js/pages/<area>/<page>.js`.
+
+## Key rules
+
+- **Security.** Auth uses the httpOnly `vid_token` cookie. JS never reads or stores a token, and every request uses `credentials: 'same-origin'`.
+- **Escaping.** All markup is built with the `html` tagged template, which escapes every value you put into it. Use `raw()` only for trusted markup, never for user data.
+- **Links.** Links coming from data (meeting, recording and material URLs) go through `safeUrl()`, which allows http(s) only. The `#` placeholder counts as "no link".
+- **Redirects.** `?next=` on the login page only accepts same-origin `/portal/...` paths, which prevents open redirects.
+- **Permissions.** Frontend permission checks only shape the UI. The backend enforces the real rules.
+- **Dates.** Dates are shown in `en-IN` / `Asia/Kolkata`. `datetime-local` inputs are read as IST and converted to UTC ISO strings (`istInputToIso`, `isoToIstInput`).
+
+## v2 features (see ../docs/ARCHITECTURE.md §10–§15)
+
+| Area | What | API |
+|---|---|---|
+| Everyone | Bell + `notifications.html` (All/Unread, category filter, read-all) | `/notifications*` |
+| Auth | Forgot / reset password; `dev_reset_url` shown as a link labelled **Development only** | `/auth/forgot-password`, `/auth/reset-password` |
+| Classes | Start / End, auto Jitsi link + copy, Attendance modal (Present/Late/Absent, mark all) | `/classes/:id/start`, `/end`, `/attendance` |
+| Student | Join via API (opens `meeting_url` in a new tab, 409 message shown), Attendance, Progress | `/student/classes/:id/join`, `/student/attendance`, `/student/progress` |
+| Tests | Admin/teacher list + editor + publish/close + results; student tests, exam UI (timer from `ends_at` corrected with `server_time`, autosave 20 s + debounced, localStorage backup, auto-submit), result review | `/tests*`, `/questions/:id`, `/student/tests*` |
+| Materials | Upload (drag & drop, 25 MB/type check, XHR progress, cancel) or link; Open / Download via the protected file URL | `/materials/upload`, `/materials/:id/file` |
+| Admin | Reports (7/30/90 days), Announcements, Site settings, enquiry → student, user drawer with progress, reset password, batch Progress tab | `/reports/overview`, `/notifications/broadcast`, `/settings`, `/enquiries/:id/convert`, `/users/:id/progress`, `/users/:id/reset-password`, `/batches/:id/progress` |
+
+## v3 features (see ../docs/ARCHITECTURE.md §16–§21)
+
+| Area | What | API |
+|---|---|---|
+| Assignments (admin/teacher) | Shared module `pages/shared/assignments.js`: list + filters, create/edit with optional attachment (multipart only when a file is chosen, JSON otherwise), publish / close / delete (409 → "close it instead"). `assignment.html?id=` (`assignment-detail.js`): details, stats, submissions tabs (All / Pending / To grade / Late / Graded), view text answer + open file, grade modal (marks, feedback, graded or returned for rework), Export CSV | `/assignments*`, `/submissions/:id/grade`, `/exports/assignment-grades.csv` |
+| Assignments (student) | Tabs To do / Submitted / Graded / Missed / All, due countdown (refreshes every minute), submit/resubmit modal (text + file, drag & drop, progress, cancel), marks + feedback | `/student/assignments*` |
+| Files | `pages/shared/filepick.js`: one picker for every v3 upload (type + size check, image preview via a `data:` URL — the CSP has no `blob:`), `fileLink()` for protected `/api/v1/...` file URLs with image thumbnails | — |
+| Doubts | Student may attach a photo (png/jpg/webp, 10 MB); teacher answers may attach an image or PDF; both shown as thumbnails/links | `/student/doubts`, `/doubts/:id/answer`, `/doubts/:id/attachment`, `/answer-attachment` |
+| AI assistant | `ai.html` (`pages/shared/ai.js`, `markdown.js`, `css/ai.css`): conversations, course/subject picker, streaming via `streamSSE()` in `core/api.js` (fetch + ReadableStream, POST), Stop (AbortController), "AI-generated" label, "Ask my teacher" (students), daily usage meter, disabled state. `admin/ai.html`: switch, daily limits, usage chart + top users. The markdown renderer escapes first and only emits p/br/strong/code/pre/ul/ol/li | `/ai/*` |
+| Profile & people | Avatar upload/remove (2 MB), teacher profile (teachers), "Download my data"; `avatar()` in `core/ui.js` renders photo or initials (broken image → initials); admin user drawer edits teacher profiles incl. `is_public`/`sort_order`; users list **Anonymize** action (`users.delete`, §25.7 — removes PII, keeps academic records; hidden once anonymized) | `/auth/me/avatar`, `/auth/me/teacher-profile`, `/users/:id/teacher-profile`, `/auth/me/export`, `/users/:id/anonymize` |
+| Calendar & exports | "Add to calendar (.ics)" on the student timetable and the classes pages; Export CSV on users, enquiries, batch attendance, test results, assignment grades (shown with `reports.export`, or the scoped permission the endpoint accepts) | `/student/calendar.ics`, `/classes/calendar.ics`, `/exports/*.csv` |
+| Notifications | `class_reminder` (clock icon) and `assignment_*` (assignment icon) types + filter categories | — |
+| PWA | `manifest.webmanifest`, `sw.js`, `offline.html`, PNG icons in `assets/icons/` (generated by `../scripts/gen-portal-icons.mjs`), "Install app" in the user menu, update bar ("Reload") when a new worker is waiting (`core/pwa.js`) | — |
+| Security (§21/§25) | Reset token removed from the address bar on load; exam backup stores only `{question_id: option}` per attempt and is cleared on submit/409/logout; strong-password rule client-side (`core/password.js`); students never get other students' contact details | — |
+
+### Service worker rules
+- Never handles `/api/`, non-GET or cross-origin requests — API data is never cached.
+- Navigations: network first, `offline.html` when offline. Static `/portal/assets/*`: cache first in production;
+  on `localhost`/`127.0.0.1` network first (so edits show immediately during development).
+- **Bump `VERSION` in `sw.js` on every deploy.** The new worker installs, the page shows "A new version is available —
+  Reload"; Reload activates it (skipWaiting + clients.claim) and old caches are deleted.
+- New pages: run `node scripts/portal-head-tags.mjs` (from the repo root) to add the manifest / apple-touch-icon / app meta tags.
+
+Charts are hand-written SVG/CSS in `pages/shared/charts.js` (`columnChart`, `hBars`, `ring`). Every chart has an
+accessible name and a “Show as table” fallback. Marks use one hue, and text labels identify each value.
+
+## v4 features (see ../docs/ARCHITECTURE.md §22–§27)
+
+| Area | What | API |
+|---|---|---|
+| VIDYORA Live (`live.html?class=`) | **Pre-join**: camera/mic preview, device pickers, mic level, name (read-only, never email/phone), recording notice, clear messages for blocked / missing / busy devices, "Join without camera and microphone". **Room**: stage + up to 8 tiles (active speaker from WebAudio levels, name labels, mic-off/hand icons, pin to stage), mic / camera / screen share / raise hand / whiteboard / chat / people / record / leave; host (batch teacher) and observer (admin) also get Start class, Mute one / Mute all, Remove (students), Lock room, Let students draw, End class. Students wait on a waiting screen until the class is live. Chat is escaped with timestamps (history from `welcome`). Keyboard: every control is a button; Alt+A mic, Alt+V camera, Alt+H hand, Alt+C chat. Phone: stage + horizontally scrolling tiles, chat/people as a bottom sheet | `GET /live/classes/:id`, WS `/live/ws?class_id=` |
+| Signaling + media | `signaling.js`: JSON over WebSocket, reconnect with exponential backoff (1 s → 15 s + jitter, "Retry now"), keep-alive pings; close codes 4000/4001/4008/4403/4404/4409/4423 end the session with a clear page; repeated opaque failures re-check the session (→ login). `peer.js`: one `RTCPeerConnection` per peer (mesh), ICE servers from `welcome.ice_servers`. The **lower user id always makes the first offer** (the other side attaches its tracks on the offered transceivers), later renegotiations (screen share, camera added, ICE restart) use perfect negotiation; signals are processed strictly in order. Screen share = a second video track; a `{meta:{screen}}` signal tells peers which stream is the screen | — |
+| Whiteboard | 1600×900 canvas, normalised coordinates, pen colours / sizes / eraser, host Clear and "Show to everyone" (puts the board on every stage); ops sent as `wb{op}` in ~70 ms segments, replayed from `wb_history` | WS `wb`, `wb_allow` |
+| Live recording (host with `recordings.record`) | Consent checkbox → `recorder.js` composes the stage (screen share > whiteboard > teacher camera) + participant tiles on a 1280×720 canvas (requestAnimationFrame, 25 fps; timer fallback while the tab is hidden), mixes every participant's audio (AudioContext → MediaStreamDestination), MediaRecorder (first supported of webm vp9/vp8 + opus, mp4), 5-s chunks uploaded strictly in order with retry/backoff (a 409 "expected index N" for an already-stored chunk counts as done), REC timer + upload status bar, `recording{state}` broadcast so everyone sees REC + a one-time notice; `beforeunload` warning while recording/uploading, keepalive abort on page close; Stop / End class finishes the upload and completes | `POST /recordings`, `PUT /recordings/:id/chunks/:i` (`api.raw`), `/complete`, `/abort` |
+| Recordings (admin/teacher) | `pages/shared/recordings.js`: filters (course/batch/status/source/search), table with status / source / size / duration / visibility / YouTube status, upload (2 GB, progress + cancel), external link (https only), edit (title, visibility, retention, YouTube link), delete, storage meter, "Publish to YouTube" (3-item consent checklist + privacy, `recordings.publish`) or paste a YouTube link; polls while processing/publishing | `/recordings*`, `/recordings/:id/youtube` |
+| Player | `recording.html?id=`: `<video>` streaming `/recordings/:id/stream`, class/course info, chat transcript (staff), external links; position + watched state in localStorage only (`vid:rec-pos:<id>`, `vid:rec-watched`) | `/recordings/:id`, `/classes/:id/chat` |
+| Student library | `student/recordings.html`: grouped by course → subject, search, watch progress from localStorage; dashboard "Latest recordings" card; timetable "Watch recording" opens the portal player in the same tab | `/student/recordings` |
+| YouTube (`youtube.manage`) | `admin/youtube.html`: setup guide, redirect URI + Copy, client ID / write-only secret, Connect / Disconnect, channel card, publish queue (polls) | `/youtube/*` |
+| Hooks | Menu: Recordings (`recordings.read`), Recorded classes (`student.self`), YouTube channel (`youtube.manage`). `render.js` `isLiveRoom(c)` (`meeting_provider === 'vidyora_live'`): staff "Join live room" and teacher **Start** (POST start → live room, same tab); student **Join** → POST `/student/classes/:id/join` → same-tab navigation to `join_url` when it is the live room, else the external link in a new tab. Notification icon/category for `recording_ready` | — |
+
+**Mesh limits & browser notes.** Every participant uploads its video once per other participant, so a full room
+(6 students + teacher + observer = 8) needs roughly 7 × 0.5–1 Mbit/s upstream per person at 640×360; fine on a LAN or
+good broadband, heavy on mobile data. Without `ICE_SERVERS` (STUN/TURN) peers only connect on the same machine/LAN.
+Recording runs in the host's tab: keep it open and in the foreground (background tabs throttle drawing).
+Safari: no `captureStream` on canvas in older versions (Record button hidden when unsupported), WebM recordings play
+in Safari 17.4+; iOS has no screen share (button hidden on phones). MediaRecorder WebM files have no duration header,
+so some players show the length only after loading.
+
+## Adding a page
+
+1. **Create the HTML shell.** Copy any existing page, for example `admin/audit.html`, to `admin/reports.html`. Change the `<title>` and the module `src` to `/portal/assets/js/pages/admin/reports.js`.
+2. **Create the module.**
+
+   ```js
+   import { bootPage, pageHeader } from '../../core/shell.js';
+   import { api } from '../../core/api.js';
+   import { html, setHtml, withStates, renderTable } from '../../core/ui.js';
+
+   const { user, content } = await bootPage({
+     area: 'admin', page: 'reports', permission: 'reports.read', title: 'Reports',
+   });
+   setHtml(content, html`${pageHeader('Reports', 'Subtitle')}<section class="card" id="list"></section>`);
+   const list = content.querySelector('#list');
+   withStates(list, () => api.list('/reports'), ({ items }) => {
+     setHtml(list, renderTable({ columns: [{ label: 'Name', render: (r) => r.name }], rows: items }));
+   });
+   ```
+
+   `bootPage` redirects to the login page when the user is not signed in, and to `403.html` when they lack the permission. `withStates` shows a loading skeleton, then either the content or an error state with a retry button.
+3. **Add it to the menu.** Add an entry in `core/menu.js` with `key: 'reports'` and the required `permission`. The sidebar hides it from users who lack that permission.
+
+## Checks
+
+```bash
+export PATH="$HOME/.local/node/bin:$PATH"
+for f in $(find portal/assets/js -name '*.js'); do node --input-type=module --check < "$f" || echo "FAIL $f"; done
+```
+
+Browser end-to-end tests live in `../qa` (`cd qa && npm run e2e`): an isolated backend on port 5055 with a temp DB,
+headless Google Chrome at 360 px and 1280 px, every page and flow of every role. Never use port 5000 or
+`backend/data/vidyora.db` for tests.
+
+Toasts: at most 3 are shown at once (oldest removed) so a burst of actions never covers dialog buttons.
+
+Demo logins (dev only, shown on the login page when it runs on localhost) are `superadmin@`, `admin@`, `teacher@` and `student@vidyora.local`, all with password `Vidyora@123`.

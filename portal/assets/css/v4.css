@@ -1,0 +1,65 @@
+/* v4: recordings, recording player, student library, YouTube channel page. Loaded only by the v4 pages. */
+
+.rec-alert { margin-bottom: var(--sp-4); }
+.rec-link-text { color: var(--c-teal-700); text-decoration: underline; }
+
+/* Storage meter */
+.rec-storage { margin-bottom: var(--sp-4); }
+.rec-storage__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-6); }
+.rec-storage__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rec-storage__meter { flex: 1 1 220px; min-width: 0; max-width: 480px; }
+
+/* YouTube cell in tables */
+.yt-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.yt-cell__err { max-width: 260px; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .yt-cell { align-items: flex-end; } .yt-cell__err { text-align: right; } }
+
+/* Publish consent checklist */
+.consent-list { border: 1px solid var(--c-border); border-radius: var(--radius-sm); padding: var(--sp-3) var(--sp-4); margin: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.consent-list legend { font-weight: 600; font-size: 14px; padding: 0 var(--sp-1); }
+.consent-list__item { align-items: flex-start; }
+.consent-list__item input { flex: none; margin-top: 2px; }
+
+/* Player */
+.rec-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: var(--sp-4); align-items: start; }
+.rec-layout__main, .rec-layout__side { min-width: 0; }
+@media (max-width: 900px) { .rec-layout { grid-template-columns: minmax(0, 1fr); } }
+.rec-player { display: flex; flex-direction: column; gap: var(--sp-2); }
+.rec-player video { display: block; width: 100%; max-height: 75vh; aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius); }
+.rec-external { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--sp-3); padding: var(--sp-8) var(--sp-4); }
+.rec-external .icon { color: var(--c-teal-700); }
+.rec-desc { margin: var(--sp-4) 0 0; overflow-wrap: anywhere; }
+
+/* Chat transcript */
+.chat-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); max-height: 60vh; overflow-y: auto; }
+.chat-log__item { padding-bottom: var(--sp-2); border-bottom: 1px solid var(--c-border); }
+.chat-log__item:last-child { border-bottom: 0; }
+.chat-log__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
+.chat-log__text { font-size: 14px; overflow-wrap: anywhere; margin-top: 2px; }
+
+/* Student library */
+.rec-group + .rec-group { margin-top: var(--sp-8); }
+.rec-group__title { font-size: var(--fs-lg, 1.125rem); margin: 0 0 var(--sp-3); }
+.rec-subgroup + .rec-subgroup { margin-top: var(--sp-5); }
+.rec-subgroup__title { font-size: 1rem; margin: 0 0 var(--sp-3); color: var(--c-navy); }
+.rec-group .grid-auto { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+.rec-card { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.rec-card__title { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
+.rec-card__foot { margin-top: auto; padding-top: var(--sp-2); }
+
+/* YouTube page */
+.yt-h2 { font-size: 1.05rem; margin: 0 0 var(--sp-3); }
+.yt-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-4); align-items: start; }
+@media (max-width: 900px) { .yt-layout { grid-template-columns: minmax(0, 1fr); } }
+.yt-channel { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-3) 0; min-width: 0; }
+.yt-channel__img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; background: var(--c-surface-2); }
+.yt-channel__img--empty { display: inline-flex; align-items: center; justify-content: center; color: var(--c-muted); }
+.yt-channel__meta { min-width: 0; overflow-wrap: anywhere; }
+.yt-actions { margin-top: var(--sp-3); }
+.yt-guide { margin-bottom: var(--sp-4); }
+.yt-steps { margin: 0 0 var(--sp-3); padding-left: 1.25rem; display: flex; flex-direction: column; gap: var(--sp-2); }
+.yt-steps li { overflow-wrap: anywhere; }
+.yt-redirect { margin-top: var(--sp-2); flex-wrap: wrap; }
+.yt-redirect code { font-size: 13px; min-width: 0; }
+.rec-cell { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .rec-cell { text-align: right; } }
