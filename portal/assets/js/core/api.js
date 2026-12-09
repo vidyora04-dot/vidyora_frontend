@@ -30,11 +30,88 @@ export function loginUrl(next = window.location.pathname + window.location.searc
 
 let redirecting = false;
 
+/* ------------------------------------------------------------------ */
+/* Overload / transient-failure retry (§33)                            */
+/* ------------------------------------------------------------------ */
+// GET/HEAD are always retried; writes only when the caller passes `retry: true` (idempotent upserts such as
+// PUT /student/tests/:id/answers). Never set it on a create/POST that is not idempotent.
+export const RETRY = { attempts: 4, baseMs: 500, maxDelayMs: 8000, maxRetryAfterMs: 15000 };
+const RETRYABLE_CODES = new Set(['OVERLOADED', 'SERVICE_UNAVAILABLE']);
+
+/**
+ * Transient = worth retrying: network error; 503/502/504 that is load shedding / DB busy (OVERLOADED,
+ * SERVICE_UNAVAILABLE) or has no API envelope (proxy page); 429 only with a short Retry-After. Semantic errors such as
+ * 503 AI_DISABLED or a 429 daily limit / login lockout are final and never retried.
+ */
+export function isTransient(err) {
+  if (!err) return false;
+  if (err.code === 'NETWORK_ERROR') return true;
+  if ([502, 503, 504].includes(err.status)) return RETRYABLE_CODES.has(err.code) || !err.enveloped;
+  if (err.status === 429) return !!err.retryAfter && !tooLong(err.retryAfter);
+  return false;
+}
+
+/** Delay before retry n (1-based): Retry-After (seconds or HTTP date) when given, else exp. backoff + full jitter. */
+export function retryDelay(n, retryAfter) {
+  if (retryAfter !== null && retryAfter !== undefined && retryAfter !== '') {
+    const secs = Number(retryAfter);
+    const ms = Number.isFinite(secs) ? secs * 1000 : Date.parse(retryAfter) - Date.now();
+    if (Number.isFinite(ms) && ms >= 0) return Math.min(ms, RETRY.maxRetryAfterMs) + Math.random() * 250;
+  }
+  const cap = Math.min(RETRY.maxDelayMs, RETRY.baseMs * 2 ** (n - 1));
+  return cap / 2 + Math.random() * (cap / 2);
+}
+
+function sleepAbortable(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal && signal.aborted) { reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })); return; }
+    const t = setTimeout(() => { if (signal) signal.removeEventListener('abort', onAbort); resolve(); }, ms);
+    function onAbort() { clearTimeout(t); reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })); }
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+let retryToastAt = 0;
+/** One friendly, non-blocking notice per burst (not one per request). ui.js is loaded lazily to keep api.js standalone. */
+function noticeRetrying(kind) {
+  if (typeof document === 'undefined' || Date.now() - retryToastAt < 8000) return;
+  retryToastAt = Date.now();
+  const msg = kind === 'network' ? 'Connection problem — retrying…' : 'High traffic — retrying…';
+  import('./ui.js').then(({ toast }) => toast(msg, 'info', { timeout: 3500 })).catch(() => {});
+}
+
+/** Whether a Retry-After is too long to wait for silently (e.g. a 15-minute login lockout). */
+function tooLong(retryAfter) {
+  if (!retryAfter) return false;
+  const secs = Number(retryAfter);
+  const ms = Number.isFinite(secs) ? secs * 1000 : Date.parse(retryAfter) - Date.now();
+  return Number.isFinite(ms) && ms > RETRY.maxRetryAfterMs;
+}
+
 /**
  * Low-level request. Returns the full envelope { data, meta }.
- * Options: { method, body, params, redirectOn401 = true, signal }
+ * Options: { method, body, params, redirectOn401 = true, signal, retry }
+ *  retry: undefined → GET/HEAD retried on network error / 429 / 502 / 503 / 504; true → also for this write
+ *  (caller guarantees it is idempotent); false → never.
  */
-export async function request(path, { method = 'GET', body, params, redirectOn401 = true, signal, keepalive, rawBody, contentType } = {}) {
+export async function request(path, opts = {}) {
+  const method = (opts.method || 'GET').toUpperCase();
+  const canRetry = opts.retry === undefined ? (method === 'GET' || method === 'HEAD') : !!opts.retry;
+  const max = canRetry ? RETRY.attempts : 1;
+  for (let n = 1; ; n++) {
+    try {
+      return await requestOnce(path, opts);
+    } catch (err) {
+      if (!err || err.name === 'AbortError' || n >= max) throw err;
+      if (!isTransient(err) || tooLong(err.retryAfter)) throw err;
+      if (err.code === 'NETWORK_ERROR' && typeof navigator !== 'undefined' && navigator.onLine === false) throw err; // offline: fail fast
+      noticeRetrying(err.code === 'NETWORK_ERROR' ? 'network' : 'busy');
+      await sleepAbortable(retryDelay(n, err.retryAfter), opts.signal);
+    }
+  }
+}
+
+async function requestOnce(path, { method = 'GET', body, params, redirectOn401 = true, signal, keepalive, rawBody, contentType } = {}) {
   const url = API_BASE + path + toQuery(params);
   const init = {
     method,
@@ -76,6 +153,8 @@ export async function request(path, { method = 'GET', body, params, redirectOn40
     message: e.message || defaultMessage(res.status),
     details: e.details,
   });
+  error.retryAfter = res.headers.get('Retry-After');
+  error.enveloped = !!(payload && payload.error && payload.error.code);
 
   if (res.status === 401 && redirectOn401 && !redirecting) {
     redirecting = true;
@@ -85,7 +164,7 @@ export async function request(path, { method = 'GET', body, params, redirectOn40
 }
 
 function httpCode(status) {
-  return ({ 400: 'VALIDATION_ERROR', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 429: 'RATE_LIMITED' })[status] || 'INTERNAL_ERROR';
+  return ({ 400: 'VALIDATION_ERROR', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 429: 'RATE_LIMITED', 503: 'OVERLOADED' })[status] || 'INTERNAL_ERROR';
 }
 function defaultMessage(status) {
   return ({
@@ -95,6 +174,7 @@ function defaultMessage(status) {
     404: 'Not found.',
     409: 'This conflicts with existing data.',
     429: 'Too many attempts. Please wait a few minutes and try again.',
+    503: 'The server is very busy right now. Please try again in a moment.',
   })[status] || 'Something went wrong on the server. Please try again.';
 }
 

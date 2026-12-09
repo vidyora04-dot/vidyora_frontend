@@ -1059,7 +1059,7 @@ function enterRoom(info, { stream, mic, cam }) {
     if (!S.sig || !S.sig.send({ type: 'end_class' })) toast('Not connected — please try again.', 'error');
   }
 
-  async function finalPage(title, text, rejoin = false) {
+  async function finalPage(title, text, rejoin = false, back = null) {
     if (S.rec && S.rec.busy && S.rec.state !== 'aborted') {
       statusPage({ title: 'Saving the recording…', text: 'Keep this page open until the upload finishes.' });
       try { await (S.rec.active ? stopRecording() : S.rec.pumping); } catch { /* shown by toast */ }
@@ -1068,7 +1068,8 @@ function enterRoom(info, { stream, mic, cam }) {
     statusPage({ title, text, tone: rejoin ? 'info' : 'danger',
       actions: html`${rejoin ? html`<a class="btn btn--primary" href="${window.location.pathname}${window.location.search}">Rejoin class</a>` : ''}
         ${recLink ? html`<a class="btn btn--secondary" href="${recLink}">Watch the recording</a>` : ''}
-        <a class="btn ${rejoin ? 'btn--secondary' : 'btn--primary'}" href="${home}">Back to dashboard</a>` });
+        ${back ? html`<a class="btn btn--primary" href="${back.href}" data-live-back>${back.label}</a>` : ''}
+        <a class="btn ${rejoin || back ? 'btn--secondary' : 'btn--primary'}" href="${home}">Back to dashboard</a>` });
   }
 
   /* ---------------- signaling ---------------- */
@@ -1171,7 +1172,7 @@ function enterRoom(info, { stream, mic, cam }) {
         break;
       case 'error':
         if (msg.fatal) return;
-        if (['PEER_NOT_FOUND', 'NOT_LIVE'].includes(msg.code)) return;
+        if (['PEER_NOT_FOUND', 'NOT_LIVE', 'SESSION_ENDED', 'REPLACED', 'FORBIDDEN', 'KICKED'].includes(msg.code)) return; // the close page explains it
         toast(msg.message || 'Something went wrong.', msg.code === 'RATE_LIMITED' ? 'warning' : 'error');
         break;
       default:
@@ -1206,6 +1207,18 @@ function enterRoom(info, { stream, mic, cam }) {
       const fin = () => {
         teardown();
         if (S.kicked || err.code === 'KICKED') return finalPage('You were removed from the class', S.kicked || err.message);
+        // §32: 4001 after error SESSION_ENDED = signed out / suspended / password changed elsewhere → sign in again.
+        if (data.code === 4001 && err.code === 'SESSION_ENDED') {
+          statusPage({ title: 'Your session has ended', text: `${err.message || 'You were signed out (for example from another device or by an administrator).'} Taking you to the sign-in page…`, tone: 'danger',
+            actions: html`<a class="btn btn--primary" href="${loginUrl()}" data-live-relogin>Sign in again</a>` });
+          setTimeout(() => window.location.assign(loginUrl()), 2500);
+          return undefined;
+        }
+        // §32: 4403 after error FORBIDDEN (not a kick) = no longer enrolled in this batch → no rejoin / reconnect.
+        if (data.code === 4403 && err.code !== 'KICKED') {
+          return finalPage('You can’t join this class any more', err.message || 'You are no longer enrolled in this batch. Please contact your teacher or the office.', false,
+            user.role === 'student' ? { href: '/portal/student/timetable.html', label: 'Back to my timetable' } : null);
+        }
         switch (data.code) {
           case 4000: return finalPage('The class has ended', 'Thank you for joining. Recordings, if any, appear in your recordings list.');
           case 4001: return finalPage('Opened in another window', 'You joined this class from another window or tab, so this one was disconnected.', true);

@@ -84,7 +84,7 @@ function render(r) {
           ${pick(r, 'subject_name', 'subject_title') ? html`<dt>Subject</dt><dd>${pick(r, 'subject_name', 'subject_title')}</dd>` : ''}
           ${pick(r, 'batch_name', 'batch_title') ? html`<dt>Batch</dt><dd>${pick(r, 'batch_name', 'batch_title')}</dd>` : ''}
           ${pick(r, 'class_title', 'class_name') ? html`<dt>Class</dt><dd>${pick(r, 'class_title', 'class_name')}</dd>` : ''}
-          ${pick(r, 'teacher_name') ? html`<dt>Teacher</dt><dd>${r.teacher_name}</dd>` : ''}
+          ${pick(r, 'teacher_name', 'created_by_name') ? html`<dt>Recorded by</dt><dd>${pick(r, 'teacher_name', 'created_by_name')}</dd>` : ''}
           <dt>Recorded</dt><dd>${fmtDateTime(pick(r, 'recorded_at', 'created_at'))}</dd>
           <dt>Duration</dt><dd>${fmtDuration(r.duration_sec)}</dd>
           ${isStaff ? html`<dt>Status</dt><dd>${recStatusBadge(r.status)}</dd>

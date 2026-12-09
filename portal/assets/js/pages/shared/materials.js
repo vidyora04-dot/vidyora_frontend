@@ -117,7 +117,7 @@ export function materialsPage({ user, content, area }) {
   async function uploadMaterial() {
     if (!await ensureCourses()) return;
     const fields = [
-      { name: 'title', label: 'Title', required: true, maxlength: 200, full: true, placeholder: 'e.g. Chapter 4 — Chemical Bonding notes' },
+      { name: 'title', label: 'Title', required: true, minlength: 3, maxlength: 150, full: true, placeholder: 'e.g. Chapter 4 — Chemical Bonding notes' },
       { name: 'course_id', label: 'Course', type: 'select', required: true, numeric: true, placeholder: 'Select course', value: state.course_id, options: courses.map((c) => ({ value: c.id, label: c.title })) },
       { name: 'subject_id', label: 'Subject', type: 'select', numeric: true, placeholder: 'General / none', options: [] },
       { name: 'type', label: 'Type', type: 'select', placeholder: 'Automatic (from file type)', options: MATERIAL_TYPES.filter((t) => t !== 'link').map((t) => ({ value: t, label: materialTypeLabel(t) })), help: 'PDF → PDF, PPT → PPT, MP4 → Recording, others → Worksheet.' },
@@ -169,7 +169,7 @@ export function materialsPage({ user, content, area }) {
       const problem = validateUpload(file);
       setHtml(info, html`${icon('file', 16)} ${file.name} <span class="text-muted text-sm">(${fmtBytes(file.size)})</span>`);
       if (problem) { err.textContent = problem; input.setAttribute('aria-invalid', 'true'); }
-      if (!form.elements.title.value.trim()) form.elements.title.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 200);
+      if (!form.elements.title.value.trim()) form.elements.title.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 150);
     }
     input.addEventListener('change', () => setFile(input.files[0]));
     ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('is-over'); }));
@@ -246,7 +246,7 @@ export function materialsPage({ user, content, area }) {
       description: 'Share a link (YouTube, Google Drive, a website…) with students enrolled in the course.',
       size: 'lg',
       fields: [
-        { name: 'title', label: 'Title', required: true, maxlength: 200, full: true, placeholder: 'e.g. Chapter 4 — Chemical Bonding notes' },
+        { name: 'title', label: 'Title', required: true, minlength: 3, maxlength: 150, full: true, placeholder: 'e.g. Chapter 4 — Chemical Bonding notes' },
         { name: 'course_id', label: 'Course', type: 'select', required: true, numeric: true, placeholder: 'Select course', value: state.course_id, options: courses.map((c) => ({ value: c.id, label: c.title })) },
         { name: 'subject_id', label: 'Subject', type: 'select', numeric: true, placeholder: 'General / none', options: [] },
         { name: 'type', label: 'Type', type: 'select', required: true, value: state.type || 'link', options: MATERIAL_TYPES.map((t) => ({ value: t, label: materialTypeLabel(t) })) },

@@ -94,13 +94,13 @@ export function batchesPage({ user, content, area }) {
       if (!courses.length) courses = await fetchAll('/courses');
     } catch (err) { toastError(err, 'Could not load courses/teachers.'); return; }
     const fields = [
-      { name: 'name', label: 'Batch name', required: true, value: b ? b.name : '', maxlength: 120, full: true, placeholder: 'e.g. NEET 2027 — Evening A' },
+      { name: 'name', label: 'Batch name', required: true, value: b ? b.name : '', minlength: 2, maxlength: 100, full: true, placeholder: 'e.g. NEET 2027 — Evening A' },
       { name: 'course_id', label: 'Course', type: 'select', required: true, numeric: true, placeholder: 'Select course', value: b ? b.course_id : '', options: courses.map((c) => ({ value: c.id, label: c.title })) },
       { name: 'teacher_id', label: 'Teacher', type: 'select', numeric: true, nullable: !!b, placeholder: 'Unassigned', value: b ? (b.teacher_id ?? '') : '', options: teachers.map((t) => ({ value: t.id, label: t.name })) },
       { name: 'max_students', label: 'Max students', type: 'number', required: true, min: 1, max: 6, step: 1, value: b ? b.max_students : 6, help: 'Between 1 and 6 — VIDYORA keeps batches small.' },
-      { name: 'start_date', label: 'Start date', type: 'date', value: b ? toDateInput(b.start_date) : '' },
+      { name: 'start_date', label: 'Start date', type: 'date', nullable: true, value: b ? toDateInput(b.start_date) : '' },
       { name: 'status', label: 'Status', type: 'select', required: true, options: BATCH_STATUSES.map((s) => ({ value: s, label: titleCase(s) })), value: b ? b.status : 'planned' },
-      { name: 'schedule_note', label: 'Schedule note', value: b ? (b.schedule_note || '') : '', maxlength: 200, full: true, placeholder: 'e.g. Mon/Wed/Fri · 6–7:30 pm IST' },
+      { name: 'schedule_note', label: 'Schedule note', value: b ? (b.schedule_note || '') : '', maxlength: 300, nullable: true, full: true, placeholder: 'e.g. Mon/Wed/Fri · 6–7:30 pm IST' },
     ];
     const saved = await formDialog({
       title: b ? `Edit ${b.name}` : 'New batch',

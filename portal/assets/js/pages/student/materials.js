@@ -1,6 +1,6 @@
 // Student materials: search + filters by course/subject/type, open link.
 import { bootPage, pageHeader } from '../../core/shell.js';
-import { api } from '../../core/api.js';
+import { fetchAll } from '../../core/api.js';
 import {
   html, setHtml, withStates, loadingState, icon, emptyState, materialBadge, materialTypeLabel, MATERIAL_TYPES,
   fmtDate, fmtBytes, debounce, getQuery, setQuery, setSelectOptions, pick,
@@ -49,8 +49,7 @@ function load() {
       setSelectOptions(courseSel, courses.map((c) => ({ value: c.id, label: c.title })), { placeholder: 'All my courses', value: state.course_id });
       await fillSubjects();
     }
-    const d = await api.get('/student/materials', { ...state, limit: 100 });
-    let items = Array.isArray(d) ? d : (d && d.items) || [];
+    let items = await fetchAll('/student/materials', state, 1000); // every page, not just the first 100
     if (state.type) items = items.filter((m) => m.type === state.type);
     return items;
   }, (items) => {

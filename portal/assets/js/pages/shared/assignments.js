@@ -61,7 +61,7 @@ export async function editAssignment(a, { area } = {}) {
     { name: 'due_at', label: 'Due (IST)', type: 'datetime-local', required: true, value: a ? isoToIstInput(a.due_at) : defaultDue },
     { name: 'max_marks', label: 'Maximum marks', type: 'number', required: true, min: 0.5, max: 1000, step: 0.5, value: a ? a.max_marks : 10 },
     { name: 'allow_late', label: 'Accept late submissions (marked “late”)', type: 'checkbox', full: true, value: a ? !!a.allow_late : true },
-    { name: 'instructions', label: 'Instructions', type: 'textarea', rows: 5, maxlength: 5000, full: true, value: a ? (a.instructions || '') : '',
+    { name: 'instructions', label: 'Instructions', type: 'textarea', rows: 5, maxlength: 5000, nullable: editing, full: true, value: a ? (a.instructions || '') : '',
       placeholder: 'What should students do? How will it be marked?' },
   ];
   const hasAtt = editing && a.has_attachment;

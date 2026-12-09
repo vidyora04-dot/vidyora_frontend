@@ -211,7 +211,8 @@ export function recordingsPage({ user, content, area }) {
       let items = [];
       if (bSel.value) {
         try {
-          const res = await api.list('/classes', { batch_id: bSel.value, to: new Date(Date.now() + 86400e3).toISOString(), limit: 100 });
+          // The 100 most recent classes (sort=desc).
+          const res = await api.list('/classes', { batch_id: bSel.value, to: new Date(Date.now() + 86400e3).toISOString(), sort: 'desc', limit: 100 });
           items = res.items.slice().sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at));
         } catch { items = []; }
       }

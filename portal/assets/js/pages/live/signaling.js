@@ -4,9 +4,9 @@
 
 const FATAL_CLOSE = new Set([
   4000, // room closed (class ended)
-  4001, // replaced by another window
+  4001, // replaced by another window (error REPLACED) or session ended (error SESSION_ENDED → login)
   4008, // room full
-  4403, // forbidden / kicked
+  4403, // forbidden (no longer enrolled) / kicked
   4404, // class not found
   4409, // outside the join window / cancelled / completed
   4423, // room locked
@@ -55,7 +55,8 @@ export function createSignaling(classId, { onMessage, onStatus }) {
       let msg;
       try { msg = JSON.parse(e.data); } catch { return; }
       if (!msg || typeof msg.type !== 'string') return;
-      if (msg.type === 'error' && msg.fatal) lastError = msg;
+      // Remember the error frame that explains the close that follows (§32: 4001 REPLACED vs SESSION_ENDED, 4403 FORBIDDEN).
+      if (msg.type === 'error' && (msg.fatal || ['SESSION_ENDED', 'REPLACED', 'FORBIDDEN', 'KICKED'].includes(msg.code))) lastError = msg;
       if (msg.type === 'pong') return;
       onMessage(msg);
     });

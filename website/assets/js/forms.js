@@ -173,6 +173,7 @@ export function bindForm(form) {
       }
       let msg;
       if (err.code === 'RATE_LIMITED') msg = 'You have sent several requests in a short time. Please wait a few minutes and try again.';
+      else if (err.code === 'OVERLOADED' || err.status === 503) msg = 'We are seeing very high traffic right now. Your request was not sent — please try again in a minute.';
       else if (firstInvalid && !unmatched.length) msg = 'Please correct the highlighted field and try again.';
       else if (unmatched.length) msg = unmatched.join(' ');
       else msg = err.message || 'Something went wrong. Please try again.';

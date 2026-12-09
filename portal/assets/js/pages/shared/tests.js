@@ -50,7 +50,7 @@ export async function editTestMeta(t, { area } = {}) {
   }
   const editing = !!t;
   const fields = [
-    { name: 'title', label: 'Title', required: true, maxlength: 200, full: true, value: t ? t.title : '', placeholder: 'e.g. Chapter 3 — Atoms and Molecules' },
+    { name: 'title', label: 'Title', required: true, minlength: 3, maxlength: 150, full: true, value: t ? t.title : '', placeholder: 'e.g. Chapter 3 — Atoms and Molecules' },
     { name: 'course_id', label: 'Course', type: 'select', required: true, numeric: true, placeholder: 'Select course', value: t ? t.course_id : (courses.length === 1 ? courses[0].id : ''),
       options: courses.map((c) => ({ value: c.id, label: c.title })) },
     { name: 'type', label: 'Type', type: 'select', required: true, value: t ? t.type : 'chapter', options: TEST_TYPES.map((x) => ({ value: x, label: testTypeLabel(x) })) },
@@ -62,7 +62,7 @@ export async function editTestMeta(t, { area } = {}) {
       help: '0 for no negative marking (e.g. 1 for NEET/JEE style).' },
     { name: 'available_from', label: 'Available from (IST)', type: 'datetime-local', nullable: editing, value: t ? isoToIstInput(t.available_from) : '' },
     { name: 'available_until', label: 'Available until (IST)', type: 'datetime-local', nullable: editing, value: t ? isoToIstInput(t.available_until) : '', help: 'Leave both empty to keep it open while published.' },
-    { name: 'instructions', label: 'Instructions', type: 'textarea', rows: 3, maxlength: 4000, full: true, value: t ? (t.instructions || '') : '',
+    { name: 'instructions', label: 'Instructions', type: 'textarea', rows: 3, maxlength: 3000, nullable: true, full: true, value: t ? (t.instructions || '') : '',
       placeholder: 'Shown to students before they start.' },
     { name: 'answers_visibility', label: 'Show correct answers & explanations', type: 'select', full: true,
       value: t ? (t.answers_visibility || (t.show_answers === false || Number(t.show_answers) === 0 ? 'never' : 'after_close')) : 'after_close',

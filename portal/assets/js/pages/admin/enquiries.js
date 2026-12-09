@@ -57,7 +57,7 @@ function load() {
     const columns = [
       { label: 'Name', render: (x) => html`<div class="cell-title">${x.name}</div><div class="cell-sub">${x.email || ''}</div>` },
       { label: 'Phone', render: (x) => html`<a href="tel:${String(x.phone || '').replace(/[^0-9+]/g, '')}" class="nowrap">${x.phone}</a>` },
-      { label: 'Type', render: (x) => html`${badge(typeLabel(x.type), TYPE_TONE[x.type] || '')}${x.class_title ? html`<div class="cell-sub">${x.class_title}</div>` : ''}` },
+      { label: 'Type', render: (x) => html`${badge(typeLabel(x.type), TYPE_TONE[x.type] || '')}${x.class_title ? html`<div class="cell-sub">${x.class_title}${x.class_starts_at ? ` · ${fmtDateTime(x.class_starts_at)}` : ''}</div>` : ''}` },
       { label: 'Interest', render: (x) => html`<div>${x.course_interest || '—'}</div>${x.message ? html`<div class="cell-sub truncate" style="max-width:260px" title="${x.message}">${x.message}</div>` : ''}` },
       { label: 'Status', render: (x) => statusBadge(x.status || 'new') },
       { label: 'Received', render: (x) => html`<span class="nowrap" title="${fmtDateTime(x.created_at)}">${fmtRelative(x.created_at)}</span>` },

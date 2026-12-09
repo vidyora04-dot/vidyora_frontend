@@ -69,14 +69,14 @@ function render(r) {
   const submittedAt = pick(r, 'submitted_at') || a.submitted_at;
 
   setHtml(content, html`${back}
-    ${pageHeader(title, [pick(r, 'course_title') || pick(r.test || {}, 'course_title'), pick(r, 'subject_name'), submittedAt ? `Submitted ${fmtDateTime(submittedAt)}` : ''].filter(Boolean).join(' · '))}
+    ${pageHeader(title, [pick(r, 'course_title') || pick(r.test || {}, 'course_title'), pick(r, 'subject_name') || pick(r.test || {}, 'subject_name'), submittedAt ? `Submitted ${fmtDateTime(submittedAt)}` : ''].filter(Boolean).join(' · '))}
     <section class="card card--pad mb-4" aria-label="Score">
       <div class="score-hero">
         ${ring(pct)}
         <div>
           <div class="score-hero__big">${fmtScore(score)} <span class="text-muted" style="font-size:1.2rem;font-weight:600">/ ${fmtScore(max)}</span></div>
           <div class="score-hero__sub">Your score · ${fmtPercent(pct, 1)}</div>
-          ${Number(pick(r, 'negative_marks') ?? 0) ? html`<div class="text-xs text-muted mt-0">Includes −${fmtScore(r.negative_marks)} per wrong answer.</div>` : ''}
+          ${Number(pick(r, 'negative_marks') ?? pick(r.test || {}, 'negative_marks') ?? 0) ? html`<div class="text-xs text-muted mt-0">Includes −${fmtScore(pick(r, 'negative_marks') ?? pick(r.test || {}, 'negative_marks'))} per wrong answer.</div>` : ''}
         </div>
       </div>
     </section>

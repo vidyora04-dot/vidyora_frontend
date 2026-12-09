@@ -1,6 +1,6 @@
 // Student: recorded lessons library, grouped by course then subject.
 import { bootPage, pageHeader } from '../../core/shell.js';
-import { api } from '../../core/api.js';
+import { fetchAll } from '../../core/api.js';
 import {
   html, setHtml, withStates, loadingState, icon, emptyState, fmtDate, debounce, getQuery, setQuery, setSelectOptions, pick, meter, badge,
 } from '../../core/ui.js';
@@ -42,7 +42,7 @@ function card(r, deep = false) {
       ${p.watched ? html`<span data-watched="1">${badge('Watched', 'success')}</span>` : (r.source === 'external' ? badge('Link', 'info') : '')}
     </div>
     ${deep ? html`<h4 class="rec-card__title">${r.title || 'Untitled recording'}</h4>` : html`<h3 class="rec-card__title">${r.title || 'Untitled recording'}</h3>`}
-    <div class="text-sm text-muted">${[subject, pick(r, 'batch_name'), pick(r, 'teacher_name') ? `with ${r.teacher_name}` : ''].filter(Boolean).join(' · ') || 'General'}</div>
+    <div class="text-sm text-muted">${[subject, pick(r, 'batch_name'), pick(r, 'teacher_name', 'created_by_name') ? `by ${pick(r, 'teacher_name', 'created_by_name')}` : ''].filter(Boolean).join(' · ') || 'General'}</div>
     <div class="text-sm">${icon('clock', 14)} ${fmtDuration(r.duration_sec)}</div>
     ${!p.watched && p.pct > 0 ? html`<div class="rec-card__progress" data-progress="${p.pct}">${meter(p.pct, { label: `Watched ${p.pct}%`, tone: 'good' })}</div>` : ''}
     <div class="rec-card__foot">
@@ -72,8 +72,8 @@ function load() {
       setSelectOptions(courseSel, courses.map((c) => ({ value: c.id, label: c.title })), { placeholder: 'All my courses', value: state.course_id });
       coursesLoaded = true;
     }
-    const d = await api.get('/student/recordings', { course_id: state.course_id, search: state.search });
-    const items = Array.isArray(d) ? d : (d && d.items) || [];
+    // Every page (the API pages at 20 by default) — the library is grouped by course/subject, not paginated.
+    const items = await fetchAll('/student/recordings', { course_id: state.course_id, search: state.search }, 1000);
     return items.slice().sort((a, b) => new Date(pick(b, 'recorded_at', 'created_at') || 0) - new Date(pick(a, 'recorded_at', 'created_at') || 0));
   }, (items) => {
     if (!items.length) {

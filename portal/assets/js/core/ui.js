@@ -270,6 +270,7 @@ export async function withStates(container, loader, render, { skeleton, compact 
     return result;
   } catch (err) {
     if (err && err.name === 'AbortError') return undefined;
+    if (err && err.status === 401) return undefined; // core/api.js is already redirecting to the login page
     console.error(err);
     setHtml(container, errorState(err, { compact }));
     const btn = container.querySelector('[data-retry]');

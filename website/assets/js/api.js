@@ -17,7 +17,29 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, timeout = DEFAULT_TIMEOUT_MS } = {}) {
+/**
+ * GETs are retried on network errors / 429 / 502-504 (e.g. 503 OVERLOADED under heavy load) with exponential
+ * backoff + jitter, honouring Retry-After (max 3 tries, never waits more than 8 s). The enquiry POST is never retried
+ * (it is not idempotent; the form shows the error and the visitor can send again).
+ */
+async function request(path, opts = {}) {
+  const method = opts.method || 'GET';
+  const tries = method === 'GET' ? 3 : 1;
+  for (let n = 1; ; n++) {
+    try {
+      return await requestOnce(path, opts);
+    } catch (err) {
+      const transient = err.code === 'NETWORK_ERROR' || err.code === 'TIMEOUT' || [429, 502, 503, 504].includes(err.status);
+      if (n >= tries || !transient || (typeof navigator !== 'undefined' && navigator.onLine === false)) throw err;
+      const ra = Number(err.retryAfter);
+      const wait = Number.isFinite(ra) && ra >= 0 ? Math.min(ra * 1000, 8000) : (2 ** (n - 1)) * 500 * (0.5 + Math.random() / 2);
+      if (wait >= 8000 && Number.isFinite(ra) && ra * 1000 > 8000) throw err;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+}
+
+async function requestOnce(path, { method = 'GET', body, timeout = DEFAULT_TIMEOUT_MS } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   let res;
@@ -48,11 +70,14 @@ async function request(path, { method = 'GET', body, timeout = DEFAULT_TIMEOUT_M
 
   if (!res.ok || !payload || payload.success !== true) {
     const e = (payload && payload.error) || {};
-    throw new ApiError(e.message || `Request failed (${res.status}).`, {
-      code: e.code || (res.status === 404 ? 'NOT_FOUND' : 'INTERNAL_ERROR'),
+    const fallback = res.status === 503 ? 'We are seeing very high traffic right now. Please try again in a minute.' : `Request failed (${res.status}).`;
+    const error = new ApiError(e.message || fallback, {
+      code: e.code || ({ 404: 'NOT_FOUND', 429: 'RATE_LIMITED', 503: 'OVERLOADED' }[res.status] || 'INTERNAL_ERROR'),
       status: res.status,
       details: e.details || null,
     });
+    error.retryAfter = res.headers.get('Retry-After');
+    throw error;
   }
   return payload.data;
 }

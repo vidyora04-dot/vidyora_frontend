@@ -44,6 +44,8 @@ export function classesPage({ user, content, area }) {
     const params = { batch_id: state.batch_id, page: state.page, limit: state.limit };
     if (state.scope === 'upcoming') params.from = new Date(Date.now() - 3 * 3600e3).toISOString(); // include classes in progress
     else params.to = now;
+    // Past: newest first across pages (sort=desc, §31), so page 1 holds the most recent classes.
+    if (state.scope !== 'upcoming') params.sort = 'desc';
     const res = await api.list('/classes', params);
     let items = res.items;
     const t = Date.now();
@@ -83,7 +85,9 @@ export function classesPage({ user, content, area }) {
         ...(canManage || canAttendance ? [{ label: 'Actions', srOnlyLabel: true, className: 'actions', render: (c) => html`<div class="btn-group">
           ${canManage && (c.status || 'scheduled') === 'scheduled' ? html`<button type="button" class="btn btn--primary btn--sm" data-action="start" data-id="${c.id}">${icon('play', 15)} Start</button>` : ''}
           ${canManage && c.status === 'live' ? html`<button type="button" class="btn btn--danger btn--sm" data-action="end" data-id="${c.id}">${icon('stop', 15)} End</button>` : ''}
-          ${canAttendance && c.status !== 'cancelled' ? html`<button type="button" class="btn btn--secondary btn--sm" data-action="attendance" data-id="${c.id}">${icon('checkAll', 15)} Attendance</button>` : ''}
+          ${canAttendance && c.status !== 'cancelled' ? (c.status === 'live' || c.status === 'completed' || classStart(c) <= Date.now()
+            ? html`<button type="button" class="btn btn--secondary btn--sm" data-action="attendance" data-id="${c.id}">${icon('checkAll', 15)} Attendance</button>`
+            : html`<span class="text-xs text-muted nowrap" data-attendance-later title="Attendance can be taken once the class has started">Attendance opens at start</span>`) : ''}
           ${canManage ? html`<button type="button" class="btn btn--ghost btn--sm" data-action="edit" data-id="${c.id}">${icon('edit', 15)} Edit</button>
           <button type="button" class="btn btn--ghost btn--sm" data-action="status" data-id="${c.id}">${icon('activity', 15)} Status</button>
           <button type="button" class="btn btn--ghost btn--sm" data-action="recording" data-id="${c.id}">${icon('play', 15)} Recording</button>
@@ -98,9 +102,12 @@ export function classesPage({ user, content, area }) {
   async function editClass(c) {
     try { if (!batches.length) batches = await allBatches(); } catch (err) { toastError(err, 'Could not load batches.'); return; }
     if (!batches.length) { toastError({ message: area === 'teacher' ? 'You have no batches assigned yet.' : 'Create a batch first.' }); return; }
+    if (!c && !batches.some((b) => b.status !== 'completed')) { toastError({ message: 'All batches are completed — classes can only be scheduled in planned or active batches.' }); return; }
     const fields = [
       { name: 'batch_id', label: 'Batch', type: 'select', required: true, numeric: true, placeholder: 'Select batch', value: c ? c.batch_id : (state.batch_id || ''), full: true,
-        options: batches.map((b) => ({ value: b.id, label: `${b.name}${b.course_title ? ` — ${b.course_title}` : ''}` })) },
+        // §31: completed batches take no new classes (409) — only offered when it is this class's current batch.
+        options: batches.filter((b) => b.status !== 'completed' || (c && String(c.batch_id) === String(b.id)))
+          .map((b) => ({ value: b.id, label: `${b.name}${b.course_title ? ` — ${b.course_title}` : ''}${b.status === 'completed' ? ' (completed)' : ''}` })) },
       { name: 'subject_id', label: 'Subject', type: 'select', numeric: true, nullable: !!c, placeholder: 'General / none', value: c ? (c.subject_id ?? '') : '', options: [] },
       { name: 'title', label: 'Title', required: true, maxlength: 150, value: c ? c.title : '', placeholder: 'e.g. Laws of Motion — Part 2' },
       { name: 'starts_at', label: 'Starts at (IST)', type: 'datetime-local', required: true, value: c ? isoToIstInput(c.starts_at) : '' },

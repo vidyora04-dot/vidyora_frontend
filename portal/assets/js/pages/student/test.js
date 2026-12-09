@@ -2,7 +2,7 @@
 // autosave (every 20 s when changed + debounced on change), localStorage backup, leave warning,
 // auto-submit at 0 and a confirm-submit dialog with counts.
 import { bootPage } from '../../core/shell.js';
-import { api, request } from '../../core/api.js';
+import { api, request, retryDelay, isTransient } from '../../core/api.js';
 import {
   html, raw, setHtml, icon, loadingState, emptyState, errorState, openModal, toast, fmtTime, fmtScore, pick, getQuery,
 } from '../../core/ui.js';
@@ -48,9 +48,11 @@ const parseAnswers = (a) => {
   return typeof a === 'object' ? a : {};
 };
 const isAnswered = (qid) => S.answers[qid] !== null && S.answers[qid] !== undefined && S.answers[qid] !== '';
-// Local backup (in case the network drops): ONLY {question_id: option index} for this attempt — no question
-// text, names or other personal data. Key: vid-exam:<test id>:<attempt id>. Cleared on submit / auto-submit /
-// "already submitted" and on logout (core/auth.js removes every vid-exam: key).
+// Local backup (in case the network drops / the server is overloaded): ONLY {question_id: option index} for this
+// attempt plus a `dirty` flag (true while the server has not confirmed the latest answers) — no question text, names
+// or other personal data. Key: vid-exam:<test id>:<attempt id>. Cleared on submit / auto-submit / "already submitted"
+// and on logout (core/auth.js removes every vid-exam: key). On restore, a dirty backup wins over the server copy
+// (it holds the student's latest choices, including cleared answers); a clean one only fills gaps.
 const BACKUP_PREFIX = 'vid-exam:';
 const storageKey = () => `${BACKUP_PREFIX}${id}:${S.attemptId ?? 'x'}`;
 const now = () => Date.now() + S.skew;
@@ -60,13 +62,15 @@ function backup() {
   const answers = {};
   Object.entries(S.answers).forEach(([qid, v]) => { if (v !== null && v !== undefined && v !== '' && /^\d+$/.test(qid)) answers[qid] = Number(v); });
   try {
-    localStorage.setItem(storageKey(), JSON.stringify(answers));
+    localStorage.setItem(storageKey(), JSON.stringify({ v: 2, dirty: S.version !== S.savedVersion, answers }));
   } catch { /* storage unavailable — server autosave still runs */ }
 }
 function readBackup() {
   try {
     const v = JSON.parse(localStorage.getItem(storageKey()) || 'null');
-    return v && typeof v === 'object' && !Array.isArray(v) ? { answers: v } : null;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    if (v.v === 2) return v.answers && typeof v.answers === 'object' ? { answers: v.answers, dirty: !!v.dirty } : null;
+    return { answers: v, dirty: false }; // legacy format (answers only)
   } catch { return null; }
 }
 /** Remove every backup of this test (all attempts) plus legacy v2 keys. */
@@ -118,17 +122,20 @@ async function start() {
     return;
   }
 
-  // Merge server answers with the local backup: server values win; local fills gaps.
+  // Merge server answers with the local backup. A dirty backup (latest answers never confirmed by the server) wins;
+  // otherwise server values win and the backup only fills gaps.
   const server = parseAnswers(r.answers);
   const local = readBackup();
+  const valid = (q, v) => v !== null && v !== undefined && v !== '' && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) < q.options.length;
   S.questions.forEach((q) => {
     const k = String(q.id);
     const sv = server[k];
     const lv = local && local.answers ? local.answers[k] : undefined;
-    S.answers[k] = sv !== null && sv !== undefined ? Number(sv) : (lv !== null && lv !== undefined ? Number(lv) : null);
+    if (local && local.dirty) S.answers[k] = valid(q, lv) ? Number(lv) : null;
+    else S.answers[k] = valid(q, sv) ? Number(sv) : (valid(q, lv) ? Number(lv) : null);
   });
-  const localOnly = S.questions.some((q) => { const k = String(q.id); return (server[k] === null || server[k] === undefined) && S.answers[k] !== null; });
-  if (localOnly) S.version = 1; // push restored answers to the server
+  const differs = S.questions.some((q) => { const k = String(q.id); const sv = valid(q, server[k]) ? Number(server[k]) : null; return sv !== S.answers[k]; });
+  if (differs) S.version = 1; // push restored answers to the server
 
   document.title = `${S.title} · VIDYORA Portal`;
   layout();
@@ -139,6 +146,8 @@ async function start() {
   S.autosave = setInterval(() => { if (S.version !== S.savedVersion) save(); }, AUTOSAVE_MS);
   if (S.version !== S.savedVersion) save();
   window.addEventListener('beforeunload', onBeforeUnload);
+  // Back online → resend unsaved answers straight away (autosave would retry within 20 s anyway).
+  window.addEventListener('online', () => { if (S.version !== S.savedVersion) save(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { backup(); if (S.version !== S.savedVersion) save(); } });
   document.addEventListener('keydown', onKey);
 }
@@ -290,8 +299,10 @@ async function save() {
   S.saving = true;
   setSaveStatus('Saving…');
   try {
-    await api.put(`/student/tests/${id}/answers`, { answers: { ...S.answers } });
+    // Idempotent upsert of the whole answer map → safe for core/api.js to retry on 503/429/network errors.
+    await api.put(`/student/tests/${id}/answers`, { answers: { ...S.answers } }, { retry: true });
     S.savedVersion = Math.max(S.savedVersion, v);
+    backup(); // mark the local copy as confirmed (clean)
     setSaveStatus(S.version === S.savedVersion ? `Saved · ${fmtTime(new Date())}` : 'Unsaved changes…');
   } catch (err) {
     if (err && (err.status === 409 || err.code === 'CONFLICT')) {
@@ -302,6 +313,7 @@ async function save() {
       return;
     }
     if (err && err.code === 'NETWORK_ERROR') setSaveStatus('Offline — answers kept on this device');
+    else if (err && (err.status === 503 || err.status === 429 || err.status >= 500)) setSaveStatus('Server busy — answers kept on this device, retrying…');
     else setSaveStatus(`Not saved: ${(err && err.message) || 'error'} — kept on this device`);
   } finally {
     S.saving = false;
@@ -383,27 +395,32 @@ async function submit({ auto }) {
   });
   m.el.querySelector('[data-close]')?.setAttribute('hidden', '');
   const body = m.el.querySelector('#sub-body');
-  const delays = [0, 2000, 4000, 8000];
+  // Submitting twice is harmless (the second call answers 409 → treated as done), so retry transient failures:
+  // network errors, 429 and 5xx (503 OVERLOADED), honouring Retry-After.
   let lastErr = null;
-  for (const d of delays) {
-    if (d) await new Promise((r) => setTimeout(r, d));
+  for (let n = 1; n <= 5; n++) {
     try {
-      await request(`/student/tests/${id}/submit`, { method: 'POST', body: { answers: { ...S.answers } } });
+      await request(`/student/tests/${id}/submit`, { method: 'POST', body: { answers: { ...S.answers } }, retry: false });
       done();
       return;
     } catch (err) {
       lastErr = err;
       if (err && (err.status === 409 || err.code === 'CONFLICT')) { done(); return; } // already submitted
-      if (err && err.code !== 'NETWORK_ERROR' && err.status && err.status < 500) break; // not retryable
-      setHtml(body, html`<span class="spinner" aria-hidden="true"></span><span>Connection problem — retrying…</span>`);
+      const transient = isTransient(err) || (err && err.status >= 500); // a 500 may be a blip too: the submit is safe to repeat
+      if (!transient || n === 5) break;
+      setHtml(body, html`<span class="spinner" aria-hidden="true"></span><span>${err.code === 'NETWORK_ERROR' ? 'Connection problem' : 'High traffic'} — retrying… your answers are safe.</span>`);
+      await new Promise((r) => setTimeout(r, Math.max(1000, retryDelay(n + 1, err.retryAfter))));
     }
   }
   // Give the student a manual retry (answers stay on this device).
   setHtml(body, html`<div class="stack" style="width:100%">
     <div class="alert alert--error">${icon('alert', 18)}<div><strong>Couldn’t submit.</strong> ${(lastErr && lastErr.message) || ''}<br>Your answers are kept on this device.</div></div>
     <button type="button" class="btn btn--primary btn--block" data-retry-submit>${icon('refresh', 16)} Try again</button></div>`);
-  body.querySelector('[data-retry-submit]').addEventListener('click', () => { m.close(); S.submitting = false; submit({ auto }); }, { once: true });
-  body.querySelector('[data-retry-submit]').focus();
+  const retryBtn = body.querySelector('[data-retry-submit]');
+  const retryNow = () => { window.removeEventListener('online', retryNow); if (!retryBtn.isConnected) return; m.close(); S.submitting = false; submit({ auto }); };
+  retryBtn.addEventListener('click', retryNow, { once: true });
+  window.addEventListener('online', retryNow); // reconnect → try again automatically
+  retryBtn.focus();
 
   function done() {
     S.submitted = true;

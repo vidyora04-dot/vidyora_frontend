@@ -5,7 +5,7 @@ import { hasPermission, isSuperAdmin } from '../../core/auth.js';
 import {
   html, setHtml, icon, withStates, loadingState, renderTable, renderPagination, renderTabs, bindTabs,
   formDialog, confirmDialog, toast, toastError, statusBadge, roleBadge, fmtDate, fmtRelative, debounce,
-  delegate, getQuery, setQuery, roleLabel, openModal, inlineLoading, errorState, fmtDateTime, pick, avatar,
+  delegate, getQuery, setQuery, roleLabel, openModal, inlineLoading, errorState, fmtDateTime, pick, avatar, titleCase,
 } from '../../core/ui.js';
 import { PASSWORD_HELP, enforceStrongPassword } from '../../core/password.js';
 import { progressView } from '../shared/progress.js';
@@ -206,7 +206,29 @@ async function deleteUser(u) {
     await api.del(`/users/${u.id}`);
     toast('User deleted.');
     load();
-  } catch (err) { toastError(err); }
+  } catch (err) {
+    if (err && err.status === 409 && Array.isArray(err.details) && err.details.length) { offerAlternatives(u, err); return; }
+    toastError(err);
+  }
+}
+
+const RECORD_LABELS = { enrollments: 'Enrolments', test_attempts: 'Test attempts', submissions: 'Assignment submissions', attendance: 'Attendance records', doubts: 'Doubts', batches: 'Batches taught' };
+/** §31: DELETE refused because the account has academic records → explain and offer Suspend / Anonymize instead. */
+function offerAlternatives(u, err) {
+  const canSuspend = can('users.update') && u.status !== 'suspended';
+  const canAnon = can('users.delete') && !isAnonymized(u);
+  const m = openModal({
+    title: `${u.name} can’t be deleted`,
+    size: 'sm',
+    body: html`<p>${err.message}</p>
+      <dl class="kv" data-records>${err.details.map((d) => html`<dt>${RECORD_LABELS[d.field] || titleCase(d.field || '')}</dt><dd>${d.message}</dd>`)}</dl>
+      <p class="text-sm text-muted mb-0">Suspend to block sign-in and keep everything, or anonymize to remove personal data and keep the records.</p>`,
+    footer: html`<button type="button" class="btn btn--secondary" data-close>Close</button>
+      ${canAnon ? html`<button type="button" class="btn btn--danger-ghost" data-alt="anonymize">${icon('shield', 16)} Anonymize</button>` : ''}
+      ${canSuspend ? html`<button type="button" class="btn btn--primary" data-alt="suspend">${icon('ban', 16)} Suspend</button>` : ''}`,
+  });
+  m.el.querySelector('[data-alt="suspend"]')?.addEventListener('click', () => { m.close(); setStatus(u, 'suspended'); });
+  m.el.querySelector('[data-alt="anonymize"]')?.addEventListener('click', () => { m.close(); anonymizeUser(u); });
 }
 
 /** §25.7: anonymized accounts get a placeholder e-mail (backend users.service anonymize). */

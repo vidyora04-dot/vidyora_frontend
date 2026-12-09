@@ -36,3 +36,4 @@ export async function coursesFromBatches() {
   batches.forEach((b) => { if (b.course_id && !map.has(String(b.course_id))) map.set(String(b.course_id), { id: b.course_id, title: b.course_title || `Course #${b.course_id}` }); });
   return [...map.values()];
 }
+

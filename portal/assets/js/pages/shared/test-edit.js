@@ -116,7 +116,7 @@ export function testEditPage({ user, content, area }) {
         body: html`<form id="${formId}" class="form" novalidate>
           ${formAlert()}
           <div class="field" data-field="question"><label for="${formId}-q">Question<span class="req" aria-hidden="true">*</span></label>
-            <textarea id="${formId}-q" class="textarea" name="question" rows="3" maxlength="4000" required aria-describedby="${formId}-q-err">${q ? q.question : ''}</textarea>
+            <textarea id="${formId}-q" class="textarea" name="question" rows="3" minlength="3" maxlength="3000" required aria-describedby="${formId}-q-err">${q ? q.question : ''}</textarea>
             <span class="field__error" id="${formId}-q-err" aria-live="polite"></span></div>
           <fieldset class="field" data-field="options" style="border:0;padding:0;margin:0">
             <legend class="label" style="font-size:13px;font-weight:600;margin-bottom:6px">Options (2–6) — choose the correct one<span class="req" aria-hidden="true">*</span></legend>
@@ -130,7 +130,7 @@ export function testEditPage({ user, content, area }) {
               <input id="${formId}-m" class="input" type="number" name="marks" min="0.25" max="100" step="0.25" required value="${q ? (q.marks ?? 4) : 4}">
               <span class="field__error" aria-live="polite"></span></div>
             <div class="field field--full" data-field="explanation"><label for="${formId}-e">Explanation (optional)</label>
-              <textarea id="${formId}-e" class="textarea" name="explanation" rows="3" maxlength="4000" placeholder="Shown to students after they submit (if answers are shown).">${q ? (q.explanation || '') : ''}</textarea>
+              <textarea id="${formId}-e" class="textarea" name="explanation" rows="3" maxlength="3000" placeholder="Shown to students after they submit (if answers are shown).">${q ? (q.explanation || '') : ''}</textarea>
               <span class="field__error" aria-live="polite"></span></div>
           </div>
         </form>`,
@@ -148,7 +148,7 @@ export function testEditPage({ user, content, area }) {
         setHtml(box, opts.map((o, k) => html`<div class="opt-row">
           <input type="radio" name="correct" value="${k}" id="${formId}-c${k}" ${k === correct ? raw('checked') : ''} aria-label="Option ${KEYS[k]} is correct">
           <label class="q-opts__key" for="${formId}-o${k}">${KEYS[k]}</label>
-          <input class="input" id="${formId}-o${k}" data-opt="${k}" value="${o}" maxlength="1000" required placeholder="Option ${KEYS[k]}">
+          <input class="input" id="${formId}-o${k}" data-opt="${k}" value="${o}" maxlength="500" required placeholder="Option ${KEYS[k]}">
           <button type="button" class="btn btn--ghost btn--sm btn--icon" data-del-opt="${k}" ${opts.length <= MIN_OPTS ? raw('disabled') : ''} aria-label="Remove option ${KEYS[k]}" title="Remove">${icon('x', 15)}</button>
         </div>`));
         addBtn.disabled = opts.length >= MAX_OPTS;

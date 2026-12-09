@@ -161,7 +161,9 @@ function loadStatus() {
 let poller = null;
 let queueSeq = 0;
 async function fetchQueue() {
-  const { items } = await api.list('/recordings', { limit: 100 });
+  // Only recordings that have a YouTube status (server-side filter), newest 100 of each.
+  const lists = await Promise.all(['queued', 'uploading', 'published', 'failed'].map((youtube_status) => api.list('/recordings', { youtube_status, limit: 100 })));
+  const items = lists.flatMap((l) => l.items);
   return items.filter((r) => ['queued', 'uploading', 'published', 'failed'].includes(r.youtube_status))
     .sort((a, b) => new Date(pick(b, 'youtube_published_at', 'updated_at', 'created_at') || 0) - new Date(pick(a, 'youtube_published_at', 'updated_at', 'created_at') || 0));
 }
