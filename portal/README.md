@@ -9,12 +9,12 @@ The backend serves it at `http://localhost:5000/portal/` and the API lives on th
 ```
 portal/
 ├── index.html            → redirects by role (admin/teacher/student) or to login
-├── login.html  register.html  forgot-password.html  reset-password.html
+├── login.html  register.html  forgot-password.html  reset-password.html  security-setup.html (§35)
 ├── profile.html  notifications.html  ai.html  offline.html  403.html
 ├── live.html?class=<id>  recording.html?id=   v4: VIDYORA Live classroom, recording player
 ├── manifest.webmanifest  sw.js          PWA (scope /portal/)
 ├── admin/  {index,reports,users,courses,batches,classes,materials,tests,test-edit,assignments,assignment,
-│            enquiries,announcements,roles,settings,ai,audit,recordings,youtube,email}.html
+│            enquiries,announcements,roles,settings,ai,audit,recordings,youtube,email,system-health}.html
 ├── teacher/{index,batches,classes,materials,tests,test-edit,assignments,assignment,doubts,announcements,recordings}.html
 ├── student/{index,courses,timetable,materials,tests,test,result,assignments,doubts,progress,attendance,recordings}.html
 └── assets/
@@ -38,12 +38,15 @@ portal/
         │   ├── html.js     auto-escaping html`` tagged template + escapeHtml
         │   └── icons.js    inline SVG icons
         └── pages/
-            ├── auth/       index (role redirect), login, register, forbidden, brand panel
+            ├── auth/       index (role redirect), login (+ 2FA step), register, forbidden, brand panel,
+            │               security-setup (forced 2FA enrollment)
             ├── shared/     profile, notifications page, constants, lookups, render helpers, and modules
             │               shared by admin + teacher: batches (+ Progress tab), classes (Start/End,
             │               copy link), attendance (modal), materials (upload/link), material-links,
             │               tests (list/meta/publish/close/results), test-edit (question editor),
-            │               announcements; charts (inline SVG/CSS, table fallback); progress view
+            │               announcements; charts (inline SVG/CSS, table fallback); progress view;
+            │               qr (QR encoder → SVG), twofactor (enrollment flow, recovery codes),
+            │               account-security (Profile → Security: 2FA + sessions)
             ├── live/       v4 VIDYORA Live: live.js (pre-join + room UI), signaling.js (WebSocket + backoff),
             │               peer.js (RTCPeerConnection per peer), audio.js (levels), whiteboard.js, recorder.js, icons.js
             ├── recording.js  v4 player (recording.html)
@@ -128,6 +131,39 @@ so some players show the length only after loading.
 | Area | What | API |
 |---|---|---|
 | Email (`settings.manage`, super admin) | `admin/email.html` (menu Administration → Email): delivery card (SMTP vs dev outbox, sender, host — never user/password), "Send test email" form (result in an `aria-live` region, 429 explained), SMTP setup guide for `backend/.env` (open by default in outbox mode), outbox table (kind filter in `?kind=`, pagination, status + error). **View** opens the mail in a modal: HTML only inside `<iframe sandbox="" srcdoc>` (no scripts, no same-origin), plain text in a `<pre>`; `redacted:true` (password-reset bodies in production) shows a notice instead | `/email/status`, `/email/outbox`, `/email/outbox/:id`, `POST /email/test` |
+
+## Account security (see ../docs/ARCHITECTURE.md §35)
+
+| Area | What | API |
+|---|---|---|
+| Sign-in second step (`login.js`) | A right password for a 2FA account answers `two_factor_required` (no session yet): the form is replaced by **Two-step verification** — 6-digit code (`inputmode=numeric`, `autocomplete=one-time-code`, auto-submits at 6 digits), "Use a recovery code instead", "← Back to sign in". 400 = wrong code inline (input cleared), 401 = challenge expired → back to the password step with a message, 429 = 2FA locked (15 min) explained. A recovery-code sign-in shows "N recovery codes left" before continuing. A full login with `two_factor_setup_required` goes to `security-setup.html?next=<dest>` | `POST /auth/login`, `POST /auth/2fa/verify` |
+| Forced enrollment (`security-setup.html`, `pages/auth/security-setup.js`) | Standalone auth-style page (no app shell: the shell calls endpoints that are blocked until 2FA is on). Explains the policy, runs the enrollment flow, then continues to `?next=` (via `safeNext`, never itself) or home; "Sign out". Already enabled / not required → continues immediately. `core/api.js` sends any 403 `TWO_FACTOR_REQUIRED` there once (like the 401 → login redirect), and `requireAuth` does the same when `/auth/me` says `two_factor_setup_required` | `/auth/me`, `/auth/2fa/status` |
+| Enrollment flow (`pages/shared/twofactor.js`) | Shared by Profile and the setup page: 1 confirm password → 2 QR code (SVG) + setup key in groups of 4 + Copy, account/issuer → 6-digit code → 3 the 10 recovery codes with **Download .txt** (Blob + `a[download]`), **Print** (print stylesheet shows only the codes), **Copy**, and an "I have saved my recovery codes" checkbox that enables Continue. Step headings get focus; errors are inline (`aria-live`). The secret is dropped from memory after enabling | `POST /auth/2fa/setup`, `POST /auth/2fa/enable` |
+| Profile → Security (`pages/shared/account-security.js`) | 2FA status (on since, recovery codes left, "required for your role"); Turn on (modal with the flow); Turn off (password + code *or* recovery code; when the role requires 2FA the user goes straight to setup again); New recovery codes (password + code → codes modal). **Where you're signed in**: device summary, auth method, approximate IP, signed in / last active (IST), "This device" badge, Revoke per row (revoking this device = sign out → login page), "Sign out all other sessions" | `/auth/2fa/*`, `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `POST /auth/sessions/revoke-others` |
+| Admin users (`admin/users.js`) | "2FA" badge for `two_factor_enabled`; **Sessions** action (`users.update`) → modal with the user's sessions, Revoke per row and "Sign out everywhere"; **Reset 2FA** (super admin only, only when 2FA is on, not for yourself) with a danger confirmation | `GET /users/:id/sessions`, `DELETE /users/:id/sessions/:sid`, `POST /users/:id/sessions/revoke-all`, `POST /users/:id/2fa/reset` |
+| Settings → Security (`admin/settings.js`) | Checkbox per role ("Require two-step verification for"); only a super admin can save (others see it read-only). Warns when your own role is selected and you have no 2FA — after saving you are sent to the setup page | `GET/PUT /settings/security` |
+
+**QR codes** are drawn locally by `pages/shared/qr.js` (no library, no external service): byte mode (UTF-8), error
+correction L/M/Q/H (M used), versions 1–40, Reed–Solomon over GF(256), all 8 masks scored with the ISO penalty rules,
+format + version information; output is an SVG (`role="img"`, `aria-label`, 4-module quiet zone) whose geometry is
+numbers only. Verified by rendering many strings (1–1200 bytes, versions 1–29, UTF-8, every mask) in Chrome and decoding
+them with `BarcodeDetector`; the E2E spec decodes the real setup QR the same way when the API is available.
+E2E: `qa/specs/security2fa.js`. Service worker cache bumped to `v3.3.0`.
+
+## Analytics & operations (see ../docs/ARCHITECTURE.md §36)
+
+| Area | What | API |
+|---|---|---|
+| Live participation (`attendance.manage`) | "Participation" next to "Attendance" on the admin/teacher classes lists and "Live participation" in the attendance sheet (`pages/shared/participation.js`, stacked modal). Roster merged with live joins: attendance badge, joined / left (IST), time in class, sessions, "In the room now", summary; **Export CSV** | `/classes/:id/participation`, `/classes/:id/attendance`, `/exports/participation.csv?class_id=` |
+| Recording viewers (`recordings.read`) | "Viewers" card on `recording.html` (`pages/shared/recording-viewers.js`): unique viewers, views, last viewed, "x of n enrolled students watched" + not-watched list; "Views" column on the recordings list | `/recordings/:id/views`, `/batches/:id` |
+| Audit log (`audit.read`) | Search, action (suggestions), entity, user picker (`users.read`) or click a user, IST From/To dates, chips, URL state, Clear filters; **Export CSV** for super admins only (follows the filters, is itself audited) | `/audit-logs?action&entity&user_id&from&to&search`, `/audit-logs/facets`, `/exports/audit-logs.csv` |
+| Insights (`reports.read`) | Section on the admin dashboard (`pages/shared/insights.js`; on the teacher dashboard only if teachers are granted `reports.read` — then scoped to own batches): period / custom IST range, course + batch filters, KPI tiles, attendance trend (`lineChart`), score distribution (`columnChart`), submission bars, active students, doubt response time | `/reports/insights` |
+| System health (`settings.manage`) | `admin/system-health.html` (menu Administration → System health): overall banner + RAG cards (Healthy / Needs attention / Down / Not set up — text + icon, never colour alone) for server & DB, email, recordings storage, YouTube, AI; auto-refresh every 60 s | `/health/ready`, `/health`, `/email/status`, `/email/outbox`, `/recordings/storage`, `/recordings`, `/youtube/status`, `/ai/status` |
+
+Charts (`pages/shared/charts.js`) are inline SVG/CSS without libraries: `role="img"` + `<title>`/`<desc>`, a native
+`<title>` tooltip per mark and a "Show as table" `<details>` fallback. Styles for these pages live in
+`assets/css/analytics.css` (linked by admin index/audit/classes/system-health, teacher index/classes, recording.html).
+E2E: `qa/specs/analytics.js`. Service worker cache bumped to `v3.4.0`.
 
 ## Adding a page
 

@@ -5,13 +5,18 @@ import { hasPermission } from '../../core/auth.js';
 import { firstName, html, setHtml, withStates, loadingState, icon, capacity, statusBadge, emptyState, fmtNumber, badge } from '../../core/ui.js';
 import { fetchAll } from '../../core/api.js';
 import { classList, statTile } from '../shared/render.js';
+import { mountInsights } from '../shared/insights.js';
 
 const { user, content } = await bootPage({ area: 'teacher', page: 'dashboard', permission: 'dashboard.teacher', title: 'Dashboard' });
 const first = firstName(user.name);
 
 setHtml(content, html`<div class="welcome"><div><h1>Welcome, ${first}</h1><p>Your batches, classes and student doubts at a glance.</p></div>
-  <a class="btn btn--primary" href="/portal/teacher/classes.html">${icon('plus', 16)} Schedule a class</a></div><div id="dash"></div>`);
+  <a class="btn btn--primary" href="/portal/teacher/classes.html">${icon('plus', 16)} Schedule a class</a></div><div id="dash"></div>
+  ${hasPermission(user, 'reports.read') ? html`<section id="insights" class="insights"></section>` : ''}`);
 const root = content.querySelector('#dash');
+// §36: only when an admin granted teachers reports.read — the API scopes the numbers to this teacher's batches.
+const insightsEl = content.querySelector('#insights');
+if (insightsEl) mountInsights(insightsEl, user, { title: 'My batches — insights' });
 
 // Re-render every minute so "Join" buttons become active on time.
 let data = null;

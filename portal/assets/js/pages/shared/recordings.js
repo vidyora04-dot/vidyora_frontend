@@ -156,6 +156,7 @@ export function recordingsPage({ user, content, area }) {
       { label: 'Visibility', render: (r) => visibilityBadge(r.visibility) },
       { label: 'YouTube', render: (r) => youtubeCell(r) },
       { label: 'Recorded', render: (r) => html`<span class="nowrap">${fmtDate(pick(r, 'recorded_at', 'created_at'))}</span>` },
+      { label: 'Views', render: (r) => html`<a class="nowrap" href="/portal/recording.html?id=${encodeURIComponent(r.id)}#rec-viewers" title="Viewer analytics">${String(Number(r.view_count) || 0)}<span class="sr-only"> views of ${r.title}</span></a>` }, // §36
       { label: 'Actions', srOnlyLabel: true, className: 'actions', render: (r) => html`<div class="btn-group">
         <a class="btn btn--ghost btn--sm" href="/portal/recording.html?id=${encodeURIComponent(r.id)}" data-rec-watch="${r.id}">${icon('play', 15)} Watch<span class="sr-only"> ${r.title}</span></a>
         ${canManage ? html`<button type="button" class="btn btn--ghost btn--sm" data-action="edit" data-id="${r.id}" aria-label="Edit ${r.title}">${icon('edit', 15)} Edit</button>` : ''}

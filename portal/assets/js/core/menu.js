@@ -40,6 +40,7 @@ export const MENUS = {
         { key: 'ai', label: 'AI assistant settings', href: '/portal/admin/ai.html', icon: 'sparkles', permission: 'ai.manage' },
         { key: 'youtube', label: 'YouTube channel', href: '/portal/admin/youtube.html', icon: 'video', permission: 'youtube.manage' },
         { key: 'audit', label: 'Audit log', href: '/portal/admin/audit.html', icon: 'activity', permission: 'audit.read' },
+        { key: 'health', label: 'System health', href: '/portal/admin/system-health.html', icon: 'checkCircle', permission: 'settings.manage' }, // §36
       ],
     },
   ],

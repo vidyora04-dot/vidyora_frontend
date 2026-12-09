@@ -8,6 +8,7 @@ import {
   isoToIstInput, safeUrl, setSelectOptions, titleCase, pick, bindCopy, withBusy,
 } from '../../core/ui.js';
 import { openAttendance } from './attendance.js';
+import { openParticipation } from './participation.js';
 import { classStatusBadge, classStart, isLiveRoom } from './render.js';
 import { CLASS_STATUSES } from './constants.js';
 import { allBatches, subjectsForCourse } from './lookups.js';
@@ -86,7 +87,8 @@ export function classesPage({ user, content, area }) {
           ${canManage && (c.status || 'scheduled') === 'scheduled' ? html`<button type="button" class="btn btn--primary btn--sm" data-action="start" data-id="${c.id}">${icon('play', 15)} Start</button>` : ''}
           ${canManage && c.status === 'live' ? html`<button type="button" class="btn btn--danger btn--sm" data-action="end" data-id="${c.id}">${icon('stop', 15)} End</button>` : ''}
           ${canAttendance && c.status !== 'cancelled' ? (c.status === 'live' || c.status === 'completed' || classStart(c) <= Date.now()
-            ? html`<button type="button" class="btn btn--secondary btn--sm" data-action="attendance" data-id="${c.id}">${icon('checkAll', 15)} Attendance</button>`
+            ? html`<button type="button" class="btn btn--secondary btn--sm" data-action="attendance" data-id="${c.id}">${icon('checkAll', 15)} Attendance</button>
+              <button type="button" class="btn btn--ghost btn--sm" data-action="participation" data-id="${c.id}" aria-label="Live participation for ${c.title}">${icon('activity', 15)} Participation</button>`
             : html`<span class="text-xs text-muted nowrap" data-attendance-later title="Attendance can be taken once the class has started">Attendance opens at start</span>`) : ''}
           ${canManage ? html`<button type="button" class="btn btn--ghost btn--sm" data-action="edit" data-id="${c.id}">${icon('edit', 15)} Edit</button>
           <button type="button" class="btn btn--ghost btn--sm" data-action="status" data-id="${c.id}">${icon('activity', 15)} Status</button>
@@ -223,6 +225,7 @@ export function classesPage({ user, content, area }) {
       case 'start': return c && startClass(c, el);
       case 'end': return c && endClass(c, el);
       case 'attendance': return c && openAttendance(c);
+      case 'participation': return c && openParticipation(c); // §36
       default: return null;
     }
   });

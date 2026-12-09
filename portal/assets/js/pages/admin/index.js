@@ -4,12 +4,16 @@ import { api } from '../../core/api.js';
 import { hasPermission } from '../../core/auth.js';
 import { firstName, html, setHtml, withStates, loadingState, icon, fmtNumber, fmtPercent } from '../../core/ui.js';
 import { classList, enquiryList, statTile } from '../shared/render.js';
+import { mountInsights } from '../shared/insights.js';
 
 const { user, content } = await bootPage({ area: 'admin', page: 'dashboard', permission: 'dashboard.admin', title: 'Dashboard' });
 
 const first = firstName(user.name);
-setHtml(content, html`${pageHeader(`Hello, ${first}`, 'Here’s what’s happening at VIDYORA today.')}<div id="dash"></div>`);
+setHtml(content, html`${pageHeader(`Hello, ${first}`, 'Here’s what’s happening at VIDYORA today.')}<div id="dash"></div>
+  ${hasPermission(user, 'reports.read') ? html`<section id="insights" class="insights"></section>` : ''}`);
 const root = content.querySelector('#dash');
+const insightsEl = content.querySelector('#insights');
+if (insightsEl) mountInsights(insightsEl, user); // §36 attendance trend, scores, submissions, active students, doubts
 
 const can = (p) => hasPermission(user, p);
 const LINKS = [

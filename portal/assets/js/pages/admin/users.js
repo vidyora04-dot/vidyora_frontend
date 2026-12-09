@@ -9,6 +9,8 @@ import {
 } from '../../core/ui.js';
 import { PASSWORD_HELP, enforceStrongPassword } from '../../core/password.js';
 import { progressView } from '../shared/progress.js';
+import { sessionsTable } from '../shared/account-security.js';
+import { twoFactorBadge } from '../shared/twofactor.js';
 
 const { user, content } = await bootPage({ area: 'admin', page: 'users', permission: 'users.read', title: 'Users' });
 
@@ -81,7 +83,7 @@ function load() {
     rowsById = new Map(items.map((u) => [String(u.id), u]));
     const columns = [
       { label: 'Name', render: (u) => html`<div class="row" style="flex-wrap:nowrap">${avatar(u)}
-        <div style="min-width:0"><div class="cell-title truncate">${u.name}${String(u.id) === String(user.id) ? html` <span class="badge badge--plain badge--teal">You</span>` : ''}</div><div class="cell-sub truncate">${u.email}</div></div></div>` },
+        <div style="min-width:0"><div class="cell-title truncate">${u.name}${String(u.id) === String(user.id) ? html` <span class="badge badge--plain badge--teal">You</span>` : ''} ${twoFactorBadge(u.two_factor_enabled)}</div><div class="cell-sub truncate">${u.email}</div></div></div>` },
       { label: 'Phone', render: (u) => u.phone || '—' },
       ...(state.tab === 'admin' ? [{ label: 'Role', render: (u) => roleBadge(u.role) }] : []),
       { label: 'Status', render: (u) => statusBadge(u.status || 'active') },
@@ -114,6 +116,12 @@ function rowActions(u) {
   }
   if (can('users.update') && touch && !self) {
     btns.push(html`<button type="button" class="btn btn--ghost btn--sm btn--icon" data-action="reset" data-id="${u.id}" aria-label="Reset password for ${u.name}" title="Reset password">${icon('key', 15)}</button>`);
+  }
+  if (can('users.update') && touch) {
+    btns.push(html`<button type="button" class="btn btn--ghost btn--sm btn--icon" data-action="sessions" data-id="${u.id}" aria-label="Sessions of ${u.name}" title="Sessions">${icon('smartphone', 15)}</button>`);
+  }
+  if (superAdmin && !self && u.two_factor_enabled) {
+    btns.push(html`<button type="button" class="btn btn--ghost btn--sm btn--icon" data-action="reset2fa" data-id="${u.id}" aria-label="Reset two-step verification for ${u.name}" title="Reset 2FA">${icon('shield', 15)}</button>`);
   }
   if (can('users.delete') && touch && !self && !isAnonymized(u)) {
     btns.push(html`<button type="button" class="btn btn--ghost btn--sm btn--icon" data-action="anonymize" data-id="${u.id}" aria-label="Anonymize ${u.name}" title="Anonymize (remove personal data, keep academic records)">${icon('shield', 15)}</button>`);
@@ -271,6 +279,60 @@ async function resetPassword(u) {
   if (ok) toast(`Password reset for ${u.name}.`);
 }
 
+/** §35: a user's active sessions — revoke one, or sign out everywhere (users.update). */
+function showSessions(u) {
+  const m = openModal({
+    title: `Sessions — ${u.name}`,
+    description: u.email,
+    size: 'lg',
+    body: html`<div aria-live="polite" id="us-box">${inlineLoading(3)}</div>`,
+    footer: html`<button type="button" class="btn btn--danger-ghost" data-revoke-all>${icon('logout', 16)} Sign out everywhere</button>
+      <button type="button" class="btn btn--primary" data-close>Close</button>`,
+  });
+  const box = m.el.querySelector('#us-box');
+  const all = m.el.querySelector('[data-revoke-all]');
+  const loadList = () => withStates(box, () => api.get(`/users/${u.id}/sessions`), (rows) => {
+    const list = Array.isArray(rows) ? rows : [];
+    all.disabled = !list.length;
+    setHtml(box, sessionsTable(list));
+  }, { skeleton: inlineLoading(3), compact: true });
+  delegate(box, 'click', '[data-session-revoke]', async (e, el) => {
+    if (!await confirmDialog({ title: 'Sign out this session?', message: `${u.name} will have to sign in again on that device.`, confirmText: 'Sign out session', danger: true })) return;
+    try {
+      await api.del(`/users/${u.id}/sessions/${encodeURIComponent(el.dataset.sessionRevoke)}`);
+      toast('Session signed out.');
+    } catch (err) {
+      if (!(err && err.status === 404)) toastError(err);
+    }
+    loadList();
+  });
+  all.addEventListener('click', async () => {
+    if (!await confirmDialog({ title: `Sign ${u.name} out everywhere?`, message: 'Every device and browser they are signed in on will have to sign in again.', confirmText: 'Sign out everywhere', danger: true })) return;
+    try {
+      const r = await api.post(`/users/${u.id}/sessions/revoke-all`, {});
+      const n = Number(r && r.revoked) || 0;
+      toast(`Signed out ${n} session${n === 1 ? '' : 's'}.`);
+      loadList();
+    } catch (err) { toastError(err); }
+  });
+  loadList();
+}
+
+/** §35: super admin removes a user's 2FA (lost phone + codes). Ends all their sessions. */
+async function reset2fa(u) {
+  const yes = await confirmDialog({
+    title: `Reset two-step verification for ${u.name}?`,
+    message: 'Their authenticator and recovery codes stop working and they are signed out everywhere. They can sign in with their password only (and set up 2FA again, which their role may require). Only do this after confirming their identity.',
+    confirmText: 'Reset 2FA', danger: true,
+  });
+  if (!yes) return;
+  try {
+    await api.post(`/users/${u.id}/2fa/reset`, {});
+    toast(`Two-step verification reset for ${u.name}.`);
+    load();
+  } catch (err) { toastError(err); }
+}
+
 /** Read-only summary of a teacher's public profile (drawer). */
 function teacherProfileBlock(tp) {
   const subjects = Array.isArray(tp.subjects) ? tp.subjects : [];
@@ -346,6 +408,7 @@ function viewUser(u) {
             ${pick(p, 'guardian_name') ? html`<dt>Guardian</dt><dd>${p.guardian_name}${pick(p, 'guardian_phone') ? ` · ${p.guardian_phone}` : ''}</dd>` : ''}` : ''}
           <dt>Joined</dt><dd>${fmtDate(d.created_at)}</dd>
           <dt>Last login</dt><dd>${d.last_login_at ? fmtDateTime(d.last_login_at) : 'Never'}</dd>
+          ${d.two_factor_enabled !== undefined ? html`<dt>Two-step verification</dt><dd>${d.two_factor_enabled ? 'On' : 'Off'}</dd>` : ''}
         </dl>
         ${Array.isArray(d.enrollments) && d.enrollments.length ? html`<div class="divider-label">Batches</div>
           <ul class="chips mb-4">${d.enrollments.map((e) => html`<li class="chip" style="padding-right:10px">${pick(e, 'batch_name', 'name')}${pick(e, 'course_title') ? ` — ${e.course_title}` : ''}</li>`)}</ul>` : ''}
@@ -375,6 +438,8 @@ delegate(content, 'click', '[data-action]', (e, el) => {
     case 'anonymize': return u && anonymizeUser(u);
     case 'view': return u && viewUser(u);
     case 'reset': return u && resetPassword(u);
+    case 'sessions': return u && showSessions(u);
+    case 'reset2fa': return u && reset2fa(u);
     default: return null;
   }
 });

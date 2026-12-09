@@ -1,6 +1,6 @@
 // Session helpers. The token lives in an httpOnly cookie — JS never sees or stores it.
 // Frontend permission checks are only for UX; the backend enforces the real rules.
-import { api, request, loginUrl } from './api.js';
+import { api, request, loginUrl, securitySetupUrl } from './api.js';
 
 let mePromise = null;
 
@@ -60,6 +60,7 @@ export function homeUrl(user) {
  * Guard for every protected page.
  *  - not logged in        → /portal/login.html?next=<current>
  *  - lacks the permission → /portal/403.html
+ *  - role requires 2FA but none is set up (§35.3) → /portal/security-setup.html?next=<current>
  * `permission` may be a string or an array (any-of).
  * Resolves to the user, or never resolves when redirecting.
  */
@@ -67,6 +68,10 @@ export async function requireAuth({ permission } = {}) {
   const user = await getMe();
   if (!user) {
     window.location.replace(loginUrl());
+    return new Promise(() => {});
+  }
+  if (user.two_factor_setup_required && !/\/security-setup\.html$/.test(window.location.pathname)) {
+    window.location.replace(securitySetupUrl());
     return new Promise(() => {});
   }
   const perms = Array.isArray(permission) ? permission : (permission ? [permission] : []);

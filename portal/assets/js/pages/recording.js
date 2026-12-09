@@ -10,6 +10,7 @@ import {
   recStatusBadge, visibilityBadge, youtubeCell, fmtDuration, recContext, sourceLabel,
   getPosition, setPosition, clearPosition, markWatched,
 } from './shared/recording-utils.js';
+import { canSeeViewers, mountViewers } from './shared/recording-viewers.js';
 
 const { user, content } = await bootPage({ area: 'account', page: 'recording', title: 'Recording' });
 
@@ -94,7 +95,10 @@ function render(r) {
         </dl>
         ${r.description ? html`<p class="pre-wrap text-sm rec-desc" id="rec-description">${r.description}</p>` : ''}
       </aside>
-    </div>`);
+    </div>
+    ${canSeeViewers(user) ? html`<section class="card rec-viewers" id="rec-viewers" aria-labelledby="rec-viewers-h" aria-live="polite"></section>` : ''}`);
+  const viewersEl = content.querySelector('#rec-viewers');
+  if (viewersEl) mountViewers(viewersEl, user, r); // §36 recording analytics
 
   const video = content.querySelector('#rec-video');
   if (video) wirePlayer(video, r);

@@ -118,3 +118,59 @@ export function mapToRows(obj, labeler = (k) => k) {
   if (Array.isArray(obj)) return obj;
   return Object.entries(obj).map(([k, v]) => ({ label: labeler(k), value: Number(v) || 0 })).sort((a, b) => b.value - a.value);
 }
+
+/**
+ * §36 Line chart for a rate over time (e.g. attendance %). data: [{ label, full?, value|null }] — null = no data that
+ * period (the line breaks there; the table says "No classes"). Fixed 0..max scale (default 100 for percentages).
+ */
+export function lineChart({ title, data = [], valueLabel = 'Rate', height = 200, max = 100, fmt = (v) => fmtPercent(v, 1), labelHead = 'Period', emptyText = 'No data' }) {
+  const id = `chart-${++seq}`;
+  const W = 640;
+  const H = height;
+  const pad = { t: 14, r: 12, b: 26, l: 40 };
+  const iw = W - pad.l - pad.r;
+  const ih = H - pad.t - pad.b;
+  const n = Math.max(1, data.length);
+  const step = n > 1 ? iw / (n - 1) : 0;
+  const xAt = (i) => pad.l + (n > 1 ? i * step : iw / 2);
+  const yAt = (v) => pad.t + ih - (Math.max(0, Math.min(max, v)) / max) * ih;
+  const labelEvery = Math.max(1, Math.ceil(n / 8));
+  const known = data.filter((d) => d.value !== null && d.value !== undefined && Number.isFinite(Number(d.value)));
+  const avg = known.length ? known.reduce((s, d) => s + Number(d.value), 0) / known.length : null;
+
+  let svg = '';
+  [0, 0.5, 1].forEach((f) => {
+    const y = pad.t + ih - f * ih;
+    svg += `<line class="chart__grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}"/>`;
+    svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end">${escapeHtml(fmt(max * f).replace(/\.0%$/, '%'))}</text>`;
+  });
+  // contiguous runs of known values → one path each
+  let run = [];
+  const flush = () => {
+    if (run.length > 1) svg += `<path class="chart__line" d="${run.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('')}"/>`;
+    run = [];
+  };
+  data.forEach((d, i) => {
+    const has = d.value !== null && d.value !== undefined && Number.isFinite(Number(d.value));
+    if (has) run.push([xAt(i), yAt(Number(d.value))]); else flush();
+  });
+  flush();
+  data.forEach((d, i) => {
+    const has = d.value !== null && d.value !== undefined && Number.isFinite(Number(d.value));
+    const tip = `${d.full || d.label}: ${has ? fmt(Number(d.value)) : emptyText}`;
+    const slot = n > 1 ? step : iw;
+    svg += `<g><title>${escapeHtml(tip)}</title><rect x="${xAt(i) - slot / 2}" y="${pad.t}" width="${slot}" height="${ih}" fill="transparent"/>`;
+    if (has) svg += `<circle class="chart__dot" cx="${xAt(i).toFixed(1)}" cy="${yAt(Number(d.value)).toFixed(1)}" r="${n > 40 ? 2 : 3.5}"/>`;
+    svg += '</g>';
+    if (i % labelEvery === 0 || i === n - 1) svg += `<text x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${escapeHtml(d.label)}</text>`;
+  });
+  svg += `<line class="chart__axis" x1="${pad.l}" x2="${W - pad.r}" y1="${pad.t + ih}" y2="${pad.t + ih}"/>`;
+
+  return html`<figure style="margin:0">
+    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="${id}-t ${id}-d" preserveAspectRatio="xMidYMid meet">
+      <title id="${id}-t">${title}</title><desc id="${id}-d">${known.length} of ${data.length} periods with data${avg === null ? '' : `, average ${fmt(avg)}`}. Use “Show as table” for exact numbers.</desc>
+      ${raw(svg)}
+    </svg>
+    ${tableFallback(title, data.map((d) => ({ label: d.full || d.label, value: d.value })), { labelHead, valueHead: valueLabel, fmt: (v) => (v === null || v === undefined ? emptyText : fmt(v)) })}
+  </figure>`;
+}

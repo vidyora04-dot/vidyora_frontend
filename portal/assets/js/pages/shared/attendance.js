@@ -1,6 +1,7 @@
 // Attendance modal for a class (GET/PUT /classes/:id/attendance): roster with Present / Late / Absent
 // segmented controls, "mark all", save. Used by the admin and teacher classes pages.
 import { api } from '../../core/api.js';
+import { openParticipation } from './participation.js';
 import {
   html, setHtml, icon, openModal, inlineLoading, errorState, emptyState, toast, toastError, withBusy, fmtTime,
   fmtDate, badge,
@@ -21,6 +22,7 @@ export function openAttendance(cls, { onSaved } = {}) {
     size: 'lg',
     body: html`<div id="att-body">${inlineLoading(4)}</div>`,
     footer: html`<span class="text-sm text-muted" id="att-summary" aria-live="polite" style="margin-right:auto"></span>
+      <button type="button" class="btn btn--ghost" data-participation>${icon('activity', 16)} Live participation</button>
       <button type="button" class="btn btn--secondary" data-close>Close</button>
       <button type="button" class="btn btn--primary" data-save disabled>${icon('save', 16)} Save attendance</button>`,
   });
@@ -99,6 +101,9 @@ export function openAttendance(cls, { onSaved } = {}) {
       if (onSaved) onSaved();
     } catch (err) { toastError(err); }
   });
+
+  // §36: who joined the live room, when, for how long (opens on top; the sheet stays open underneath).
+  m.el.querySelector('[data-participation]').addEventListener('click', () => openParticipation(cls));
 
   loadData();
   return m;

@@ -30,6 +30,18 @@ export function loginUrl(next = window.location.pathname + window.location.searc
 
 let redirecting = false;
 
+/** §35.3 forced 2FA enrollment page (with ?next= back to where the user was). */
+export function securitySetupUrl(next = window.location.pathname + window.location.search) {
+  return `/portal/security-setup.html?next=${encodeURIComponent(next)}`;
+}
+/** 403 TWO_FACTOR_REQUIRED → send the user to enrol once (never from the setup page itself). */
+function maybeTwoFactorRedirect(status, code) {
+  if (status !== 403 || code !== 'TWO_FACTOR_REQUIRED' || redirecting || typeof window === 'undefined') return;
+  if (/\/security-setup\.html$/.test(window.location.pathname)) return;
+  redirecting = true;
+  window.location.assign(securitySetupUrl());
+}
+
 /* ------------------------------------------------------------------ */
 /* Overload / transient-failure retry (§33)                            */
 /* ------------------------------------------------------------------ */
@@ -160,6 +172,7 @@ async function requestOnce(path, { method = 'GET', body, params, redirectOn401 =
     redirecting = true;
     window.location.assign(loginUrl());
   }
+  maybeTwoFactorRedirect(res.status, error.code);
   throw error;
 }
 
@@ -243,6 +256,7 @@ export function upload(path, formData, { onProgress, signal, method = 'POST', ma
         details: e.details,
       });
       if (xhr.status === 401 && !redirecting) { redirecting = true; window.location.assign(loginUrl()); }
+      maybeTwoFactorRedirect(xhr.status, err.code);
       reject(err);
     });
     xhr.addEventListener('error', () => reject(new ApiError({ code: 'NETWORK_ERROR', message: 'Upload failed — cannot reach the server.' })));
@@ -280,6 +294,7 @@ export async function streamSSE(path, body, { signal, onEvent } = {}) {
     const e = (payload && payload.error) || {};
     const error = new ApiError({ status: res.status, code: e.code || httpCode(res.status), message: e.message || defaultMessage(res.status), details: e.details });
     if (res.status === 401 && !redirecting) { redirecting = true; window.location.assign(loginUrl()); }
+    maybeTwoFactorRedirect(res.status, error.code);
     throw error;
   }
   const reader = res.body.getReader();

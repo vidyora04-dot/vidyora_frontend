@@ -1,0 +1,66 @@
+/* §36 Analytics & operations pages: insights (admin dashboard), participation, recording viewers, audit filters,
+   system health. State is always carried by a text label + icon, never by colour alone. */
+
+/* ---------- RAG status (system health) ---------- */
+.rag { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+.rag .icon { flex: none; }
+.rag--green { background: var(--c-success-bg); color: #17704a; }
+.rag--amber { background: var(--c-warning-bg); color: var(--c-warning-ink); }
+.rag--red { background: var(--c-danger-bg); color: #a33024; }
+.rag--grey { background: var(--c-surface-2); color: var(--c-muted); }
+
+.health-overall { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; padding: var(--sp-4) var(--sp-5); margin-bottom: var(--sp-5);
+  border: 1px solid var(--c-border); border-left-width: 6px; border-radius: var(--radius); background: var(--c-surface); }
+.health-overall[data-rag="green"] { border-left-color: var(--c-success); }
+.health-overall[data-rag="amber"] { border-left-color: var(--c-warning); }
+.health-overall[data-rag="red"] { border-left-color: var(--c-danger); }
+.health-overall__title { font-size: 18px; font-weight: 700; margin: 0; }
+.health-overall__meta { margin-left: auto; font-size: 13px; color: var(--c-muted); }
+
+.health-grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; }
+.health-card { border-top: 4px solid var(--c-border-strong); }
+.health-card[data-rag="green"] { border-top-color: var(--c-success); }
+.health-card[data-rag="amber"] { border-top-color: var(--c-warning); }
+.health-card[data-rag="red"] { border-top-color: var(--c-danger); }
+.health-card .card__header { gap: var(--sp-3); flex-wrap: wrap; }
+.health-card h2 { display: flex; align-items: center; gap: 8px; }
+.health-card__summary { margin: 0 0 var(--sp-3); font-size: 14px; }
+.health-card__link { margin-top: var(--sp-3); }
+
+/* ---------- insights / KPI rows ---------- */
+.insights-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); justify-content: space-between; margin: var(--sp-6) 0 var(--sp-4); }
+.insights-head h2 { margin: 0; font-size: 18px; }
+.insights-filters { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: flex-end; }
+.insights-filters .field { min-width: 140px; margin: 0; }
+.insights-filters .input, .insights-filters .select { min-height: 38px; }
+.kpis { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin-bottom: var(--sp-4); }
+.kpi { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); min-width: 0; }
+.kpi__value { font-size: 24px; font-weight: 800; line-height: 1.2; color: var(--c-ink); }
+.kpi__label { font-size: 13px; color: var(--c-muted); }
+.kpi__sub { font-size: 12px; color: var(--c-muted); margin-top: 2px; }
+.insights-grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.insights-grid .span-2 { grid-column: 1 / -1; }
+.stat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.stat-list li { display: flex; justify-content: space-between; gap: var(--sp-3); }
+.stat-list li span:first-child { color: var(--c-muted); }
+
+/* ---------- participation + viewers ---------- */
+.mini-stats { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-4); padding: 0; list-style: none; font-size: 14px; }
+.mini-stats strong { font-size: 18px; }
+.rec-viewers { margin-top: var(--sp-5); }
+
+/* ---------- audit filters ---------- */
+.audit-filters .field { min-width: 150px; }
+.audit-filters .field--grow { min-width: 200px; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-3); }
+
+@media (max-width: 900px) {
+  .insights-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .insights-filters { width: 100%; }
+  .insights-filters .field { flex: 1 1 calc(50% - var(--sp-3)); min-width: 0; }
+  .health-overall__meta { margin-left: 0; width: 100%; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi__value { font-size: 20px; }
+}

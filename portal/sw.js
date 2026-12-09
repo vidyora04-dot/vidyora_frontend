@@ -8,7 +8,7 @@
 //   show up immediately during development.
 // - Deploying: bump VERSION. The new worker installs, the page shows a "Reload" prompt, the page posts
 //   SKIP_WAITING, the worker activates, deletes old caches and claims the open tabs.
-const VERSION = 'v3.2.0';
+const VERSION = 'v3.4.0';
 const CACHE = `vidyora-portal-${VERSION}`;
 const OFFLINE_URL = '/portal/offline.html';
 const DEV = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname);

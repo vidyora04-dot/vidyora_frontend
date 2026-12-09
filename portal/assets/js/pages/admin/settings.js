@@ -3,7 +3,7 @@ import { bootPage, pageHeader } from '../../core/shell.js';
 import { api } from '../../core/api.js';
 import { html, setHtml, icon, renderField, formAlert, bindForm, toast, withStates, loadingState } from '../../core/ui.js';
 
-const { content } = await bootPage({ area: 'admin', page: 'settings', permission: 'settings.manage', title: 'Site settings' });
+const { user, content } = await bootPage({ area: 'admin', page: 'settings', permission: 'settings.manage', title: 'Site settings' });
 
 const GROUPS = [
   { title: 'Organisation', fields: [
@@ -91,6 +91,57 @@ withStates(mediaRoot, () => api.get('/settings/media'), (m) => {
       await api.put('/settings/media', values);
       toast('Live class & recording settings saved.');
       mediaRoot.querySelector('#media-saved-at').textContent = `Saved at ${new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })}`;
+    },
+  });
+}, { skeleton: loadingState({ rows: 2 }) });
+
+/* ---------- Security: roles that must use two-step verification (§35.3, GET/PUT /settings/security) ---------- */
+const secRoot = document.createElement('div');
+secRoot.id = 'security-root';
+secRoot.className = 'mt-4';
+content.appendChild(secRoot);
+const canEditSecurity = user && user.role === 'super_admin';
+withStates(secRoot, () => api.get('/settings/security'), (sec) => {
+  const roles = Array.isArray(sec && sec.roles) ? sec.roles : [];
+  const selected = new Set(Array.isArray(sec && sec.require_2fa_roles) ? sec.require_2fa_roles : []);
+  setHtml(secRoot, html`<form class="form" id="security-form">${formAlert()}
+    <section class="card" aria-labelledby="g-security">
+      <div class="card__header"><h2 id="g-security">${icon('shield', 18)} Security</h2></div>
+      <div class="card__body">
+        <fieldset class="form" style="border:0;padding:0;margin:0" ${canEditSecurity ? '' : html`disabled`} aria-describedby="sec-help">
+          <legend class="text-sm" style="font-weight:600;margin-bottom:var(--sp-2)">Require two-step verification for</legend>
+          <div class="row" style="gap:var(--sp-2) var(--sp-5)">
+            ${roles.map((r) => html`<label class="check"><input type="checkbox" name="require_2fa_roles" value="${r.key}" ${selected.has(r.key) ? html`checked` : ''}> <span>${r.name || r.key}</span></label>`)}
+          </div>
+        </fieldset>
+        <p class="text-sm text-muted mt-2 mb-0" id="sec-help">Users with a selected role must set up an authenticator app before they can use the portal. They are asked to do so at their next request.
+          ${canEditSecurity ? '' : html`<br><strong>Only a super admin can change this.</strong>`}</p>
+        <div id="sec-warn" aria-live="polite"></div>
+      </div>
+    </section>
+    ${canEditSecurity ? html`<div class="form-actions"><span class="text-sm text-muted" id="sec-saved-at" aria-live="polite" style="margin-right:auto"></span>
+      <button type="submit" class="btn btn--primary">${icon('save', 16)} Save security settings</button></div>` : ''}
+  </form>`);
+  const form = secRoot.querySelector('#security-form');
+  const chosen = () => Array.from(form.querySelectorAll('[name="require_2fa_roles"]:checked')).map((el) => el.value);
+  const selfAffected = () => !!user && chosen().includes(user.role) && !user.two_factor_enabled;
+  const warn = () => setHtml(secRoot.querySelector('#sec-warn'), selfAffected()
+    ? html`<div class="alert alert--warning mt-4" role="alert">${icon('alert', 18)}<div>Your own role is selected and you have not set up two-step verification. After saving you will be asked to set it up straight away.</div></div>`
+    : '');
+  form.addEventListener('change', warn);
+  warn();
+  if (!canEditSecurity) return;
+  bindForm(form, {
+    fields: [],
+    onSubmit: async () => {
+      const mustEnrol = selfAffected();
+      const saved = await api.put('/settings/security', { require_2fa_roles: chosen() });
+      toast('Security settings saved.');
+      secRoot.querySelector('#sec-saved-at').textContent = `Saved at ${new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })}`;
+      if (saved && Array.isArray(saved.require_2fa_roles)) {
+        form.querySelectorAll('[name="require_2fa_roles"]').forEach((el) => { el.checked = saved.require_2fa_roles.includes(el.value); });
+      }
+      if (mustEnrol) window.location.assign(`/portal/security-setup.html?next=${encodeURIComponent('/portal/admin/settings.html')}`);
     },
   });
 }, { skeleton: loadingState({ rows: 2 }) });

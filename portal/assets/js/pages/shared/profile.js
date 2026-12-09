@@ -1,5 +1,5 @@
 // Shared profile page: photo (avatar upload/remove), own details (PATCH /auth/me), teacher profile (teachers),
-// change password and "Download my data" (§25.7).
+// change password, "Download my data" (§25.7) and Security (§35: two-step verification + active sessions).
 import { bootPage, pageHeader } from '../../core/shell.js';
 import { api, apiUrl, upload, loginUrl } from '../../core/api.js';
 import { getMe, setMe } from '../../core/auth.js';
@@ -9,6 +9,7 @@ import {
 } from '../../core/ui.js';
 import { enforceStrongPassword } from '../../core/password.js';
 import { CLASS_LEVELS } from './constants.js';
+import { mountAccountSecurity } from './account-security.js';
 
 const { user, content } = await bootPage({ area: 'account', page: 'profile', title: 'My profile' });
 render(user);
@@ -33,7 +34,7 @@ function render(me) {
   ];
 
   setHtml(content, html`
-    ${pageHeader('My profile', 'Manage your personal details and password.')}
+    ${pageHeader('My profile', 'Manage your personal details, password and account security.')}
     <div class="grid grid-3" style="align-items:start">
       <section class="card card--pad" aria-labelledby="acc-h">
         <div class="row" style="gap:14px;margin-bottom:12px;flex-wrap:nowrap">
@@ -82,6 +83,7 @@ function render(me) {
             <div class="form-actions"><button type="submit" class="btn btn--dark">${icon('lock', 16)} Update password</button></div>
           </form>
         </section>
+        <div class="stack" id="security"></div>
       </div>
     </div>`);
 
@@ -124,6 +126,7 @@ function render(me) {
 
   wireAvatar(me);
   if (me.role === 'teacher') loadTeacherProfile();
+  mountAccountSecurity(content.querySelector('#security'), me);
 }
 
 function signInAgain() {
