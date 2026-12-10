@@ -25,19 +25,19 @@ export function toQuery(params = {}) {
 }
 
 export function loginUrl(next = window.location.pathname + window.location.search) {
-  return `/portal/login.html?next=${encodeURIComponent(next)}`;
+  return `/portal/login?next=${encodeURIComponent(next)}`;
 }
 
 let redirecting = false;
 
 /** §35.3 forced 2FA enrollment page (with ?next= back to where the user was). */
 export function securitySetupUrl(next = window.location.pathname + window.location.search) {
-  return `/portal/security-setup.html?next=${encodeURIComponent(next)}`;
+  return `/portal/security-setup?next=${encodeURIComponent(next)}`;
 }
 /** 403 TWO_FACTOR_REQUIRED → send the user to enrol once (never from the setup page itself). */
 function maybeTwoFactorRedirect(status, code) {
   if (status !== 403 || code !== 'TWO_FACTOR_REQUIRED' || redirecting || typeof window === 'undefined') return;
-  if (/\/security-setup\.html$/.test(window.location.pathname)) return;
+  if (/\/security-setup(\.html)?$/.test(window.location.pathname)) return;
   redirecting = true;
   window.location.assign(securitySetupUrl());
 }

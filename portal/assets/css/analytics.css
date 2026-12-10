@@ -64,3 +64,11 @@
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi__value { font-size: 20px; }
 }
+
+/* §38 provider meetings on the classes lists (state + recording import) and the participation modal's report */
+.meet-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.meet-state__err { max-width: 260px; overflow-wrap: anywhere; }
+.part-meeting { margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--c-border); }
+.part-meeting__title { font-size: 1rem; margin: 0 0 var(--sp-3); }
+.part-meeting__actions { margin-top: var(--sp-2); }
+@media (max-width: 640px) { .meet-state { justify-content: flex-end; } .meet-state__err { text-align: right; } }

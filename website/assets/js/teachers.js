@@ -2,7 +2,7 @@
  * Public teacher profiles from GET /api/v1/public/teachers.
  *
  * Hooks:
- *   <section data-teacher-directory>        full directory (teachers.html) with
+ *   <section data-teacher-directory>        full directory (/teachers) with
  *       [data-teacher-filters] (subject chips), [data-teacher-status], [data-teacher-grid]
  *   <div data-teachers-featured [data-limit="6"] [data-subjects="physics,chemistry"]>
  *       [data-teachers-grid] …generic cards… </div>
@@ -132,7 +132,7 @@ function statusBox(kind, title, text, actions = []) {
     actions.length ? el('div', { class: 'btn-row empty-state__actions' }, ...actions) : null);
 }
 
-// ---------- Full directory (teachers.html) ----------
+// ---------- Full directory (/teachers) ----------
 async function initDirectory(section) {
   const grid = section.querySelector('[data-teacher-grid]');
   const filters = section.querySelector('[data-teacher-filters]');
@@ -153,7 +153,7 @@ async function initDirectory(section) {
     retry.addEventListener('click', () => initDirectory(section));
     grid.replaceChildren(statusBox('error', 'We could not load teacher profiles',
       'Please check your connection and try again. You can also meet a teacher in a free demo class.',
-      [retry, el('a', { class: 'btn btn--primary', href: '/demo.html', text: 'Book a free demo' })]));
+      [retry, el('a', { class: 'btn btn--primary', href: '/demo', text: 'Book a free demo' })]));
     retry.focus({ preventScroll: true });
     return;
   }
@@ -162,7 +162,7 @@ async function initDirectory(section) {
   if (!teachers.length) {
     grid.replaceChildren(statusBox('empty', 'Faculty profiles coming soon',
       'We are preparing detailed profiles of our teachers. Meanwhile, book a free demo class to meet a teacher and experience a small live batch.',
-      [el('a', { class: 'btn btn--primary', href: '/demo.html', text: 'Book a free demo' })]));
+      [el('a', { class: 'btn btn--primary', href: '/demo', text: 'Book a free demo' })]));
     return;
   }
 

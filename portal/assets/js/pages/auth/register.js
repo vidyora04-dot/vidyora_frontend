@@ -29,7 +29,7 @@ import { CLASS_LEVELS } from '../shared/constants.js';
     <main class="auth__panel" id="main">
       <div class="auth__card" style="max-width:520px">
         <h1>Create your student account</h1>
-        <p class="text-muted">Already registered? <a href="/portal/login.html">Sign in</a></p>
+        <p class="text-muted">Already registered? <a href="/portal/login">Sign in</a></p>
         <form class="form card card--pad" id="register-form">
           ${formAlert()}
           <div class="form-grid">${fields.map(renderField)}</div>
@@ -59,7 +59,7 @@ import { CLASS_LEVELS } from '../shared/constants.js';
       } else if (data) {
         window.location.replace('/portal/student/');
       } else {
-        window.location.replace('/portal/login.html?registered=1');
+        window.location.replace('/portal/login?registered=1');
       }
     },
   });

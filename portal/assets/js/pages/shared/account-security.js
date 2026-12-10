@@ -108,7 +108,7 @@ export function mountAccountSecurity(root, me) {
     });
     if (!ok) return;
     toast('Two-step verification is off.');
-    if (st.required) { window.location.assign(`/portal/security-setup.html?next=${encodeURIComponent('/portal/profile.html')}`); return; }
+    if (st.required) { window.location.assign(`/portal/security-setup?next=${encodeURIComponent('/portal/profile')}`); return; }
     load2fa();
   }
 
@@ -165,7 +165,7 @@ export function mountAccountSecurity(root, me) {
     if (!yes) return;
     try {
       const r = await withBusy(el, () => api.del(`/auth/sessions/${encodeURIComponent(id)}`, { redirectOn401: false }));
-      if (current || (r && r.current)) { window.location.replace('/portal/login.html'); return; }
+      if (current || (r && r.current)) { window.location.replace('/portal/login'); return; }
       toast('Session signed out.');
       loadSessions();
     } catch (err) {

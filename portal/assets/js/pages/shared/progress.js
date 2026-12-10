@@ -37,9 +37,9 @@ export function normalizeProgress(p = {}) {
 
 export function progressTiles(n, { links = false } = {}) {
   return html`<div class="stats">
-    ${statTile({ label: 'Attendance', value: fmtPercent(n.attendance.percentage), icon: 'checkAll', tone: tone(n.attendance.percentage), href: links ? '/portal/student/attendance.html' : '' })}
+    ${statTile({ label: 'Attendance', value: fmtPercent(n.attendance.percentage), icon: 'checkAll', tone: tone(n.attendance.percentage), href: links ? '/portal/student/attendance' : '' })}
     ${statTile({ label: 'Classes completed', value: fmtNumber(n.classesCompleted), icon: 'video', tone: 'navy' })}
-    ${statTile({ label: 'Tests attempted', value: fmtNumber(n.tests.attempted), icon: 'clipboard', href: links ? '/portal/student/tests.html' : '' })}
+    ${statTile({ label: 'Tests attempted', value: fmtNumber(n.tests.attempted), icon: 'clipboard', href: links ? '/portal/student/tests' : '' })}
     ${statTile({ label: 'Average score', value: fmtPercent(n.tests.average), icon: 'award', tone: tone(n.tests.average) })}
   </div>`;
 }
@@ -53,7 +53,7 @@ function tone(pct) {
 export function recentResultsList(recent, { links = false } = {}) {
   if (!recent.length) return emptyState({ icon: 'clipboard', title: 'No test results yet', text: links ? 'Results appear here after you submit a test.' : '', compact: true });
   return html`<ul class="list">${recent.map((r) => html`<li class="list__item">
-    <div class="list__main"><div class="list__title">${links && r.test_id ? html`<a href="/portal/student/result.html?id=${r.test_id}">${r.title}</a>` : r.title}</div>
+    <div class="list__main"><div class="list__title">${links && r.test_id ? html`<a href="/portal/student/result?id=${r.test_id}">${r.title}</a>` : r.title}</div>
       <div class="list__meta">${pick(r, 'subject_name', 'subject') ? html`<span>${pick(r, 'subject_name', 'subject')}</span>` : ''}
         ${r.score !== undefined && r.score !== null ? html`<span>${fmtScore(r.score)}${r.max_score ? ` / ${fmtScore(r.max_score)}` : ''} marks</span>` : ''}
         ${r.submitted_at ? html`<span>${fmtDate(r.submitted_at)}</span>` : ''}</div></div>
@@ -70,7 +70,7 @@ export function progressView(raw, { links = false, compact = false } = {}) {
     <div class="${compact ? 'stack' : 'grid grid-2'}" style="align-items:start">
       <section class="card chart-card" aria-labelledby="pa-h">
         <div class="card__header"><h2 id="pa-h">${icon('checkAll', 16)} Attendance</h2>
-          ${links ? html`<a class="btn btn--ghost btn--sm" href="/portal/student/attendance.html">Details ${icon('chevronRight', 14)}</a>` : ''}</div>
+          ${links ? html`<a class="btn btn--ghost btn--sm" href="/portal/student/attendance">Details ${icon('chevronRight', 14)}</a>` : ''}</div>
         <div class="card__body">
           ${a.total ? html`<div class="donut-wrap">${ring(a.percentage, { label: 'Attendance rate' })}
             <ul class="chart-legend" aria-label="Attendance breakdown">
@@ -91,7 +91,7 @@ export function progressView(raw, { links = false, compact = false } = {}) {
     </div>
     <section class="card mt-6" aria-labelledby="pr-h">
       <div class="card__header"><h2 id="pr-h">${icon('award', 16)} Recent results</h2>
-        ${links ? html`<a class="btn btn--ghost btn--sm" href="/portal/student/tests.html">All tests ${icon('chevronRight', 14)}</a>` : ''}</div>
+        ${links ? html`<a class="btn btn--ghost btn--sm" href="/portal/student/tests">All tests ${icon('chevronRight', 14)}</a>` : ''}</div>
       ${recentResultsList(n.recent, { links })}
     </section>`;
 }

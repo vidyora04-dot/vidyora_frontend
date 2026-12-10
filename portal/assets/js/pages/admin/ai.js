@@ -14,7 +14,7 @@ const q = getQuery();
 let days = PERIODS.includes(Number(q.days)) ? Number(q.days) : 30;
 
 setHtml(content, html`${pageHeader('AI study assistant', 'Switch the assistant on or off, set daily question limits and see how it is used.',
-  html`<a class="btn btn--secondary" href="/portal/ai.html">${icon('sparkles', 16)} Open assistant</a>`)}
+  html`<a class="btn btn--secondary" href="/portal/ai">${icon('sparkles', 16)} Open assistant</a>`)}
   <div class="grid grid-2" style="align-items:start">
     <section class="card" aria-labelledby="ai-st-h"><div class="card__header"><h2 id="ai-st-h">Status</h2></div><div class="card__body" id="ai-status"></div></section>
     <section class="card" aria-labelledby="ai-set-h"><div class="card__header"><h2 id="ai-set-h">Settings</h2></div><div class="card__body" id="ai-settings"></div></section>

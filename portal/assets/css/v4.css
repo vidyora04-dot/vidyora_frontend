@@ -64,7 +64,7 @@
 .rec-cell { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .rec-cell { text-align: right; } }
 
-/* v5: Email page (admin/email.html, §28.3) */
+/* v5: Email page (admin/email, §28.3) */
 .em-dl { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0; }
 .em-dl > div { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: baseline; min-width: 0; }
 .em-dl dt { font-size: 12px; font-weight: 600; color: var(--c-muted); min-width: 92px; }
@@ -93,3 +93,19 @@
   .em-err { max-width: none; text-align: right; }
   .em-frame { height: 55vh; }
 }
+
+/* §38 Meeting integrations (admin/integrations) */
+.int-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-4); align-items: start; }
+.int-card { min-width: 0; }
+.int-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.int-card__head .yt-h2 { margin: 0; }
+.int-dl > div { flex-wrap: wrap; }
+.int-err { overflow-wrap: anywhere; }
+.int-url { margin: var(--sp-3) 0; min-width: 0; }
+.int-url .secret { margin-top: 4px; }
+.int-form { margin-top: var(--sp-3); }
+.int-actions { flex-wrap: wrap; margin-top: var(--sp-2); }
+.int-result:not(:empty) { margin-top: var(--sp-3); }
+.int-guide { margin-top: var(--sp-4); }
+.int-guide .em-env { white-space: pre-wrap; overflow-wrap: anywhere; }
+.int-guide .yt-steps li { min-width: 0; }

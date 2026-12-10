@@ -6,17 +6,18 @@
  * Hooks:
  *   <div data-courses data-category="school|competitive|nursing" data-match="neet" data-limit="6"></div>
  *   <section data-course-catalog> … <button data-filter="school"> … <div data-catalog-grid></div></section>
- *   <article data-course-detail></article>   (course.html?slug=…)
+ *   <article data-course-detail></article>   (/course?slug=…) — §39 extras + curriculum outline in curriculum.js
  */
 import { getCourses, getCourse } from './api.js';
 import { setCourseInterest } from './forms.js';
+import { renderCourseExtras, initCurriculum } from './curriculum.js';
 
 const LANDING = {
-  school: '/courses/school.html',
-  nursing: '/courses/nursing.html',
-  neet: '/courses/neet.html',
-  jee: '/courses/jee.html',
-  competitive: '/courses/index.html#catalog',
+  school: '/courses/school',
+  nursing: '/courses/nursing',
+  neet: '/courses/neet',
+  jee: '/courses/jee',
+  competitive: '/courses/#catalog',
 };
 
 const CATEGORY_NAMES = { school: 'School Education', competitive: 'Competitive Exams', nursing: 'Nursing Education' };
@@ -58,7 +59,7 @@ function matches(course, term) {
 
 function courseHref(course) {
   if (course.href) return course.href;
-  return `/course.html?slug=${encodeURIComponent(course.slug)}`;
+  return `/course?slug=${encodeURIComponent(course.slug)}`;
 }
 
 function formatFee(fee) {
@@ -127,7 +128,7 @@ async function initCourseBlock(container) {
   renderInto(container, courses, { limit });
 }
 
-/* ---------- Catalog with filter tabs (courses/index.html) ---------- */
+/* ---------- Catalog with filter tabs (courses/) ---------- */
 async function initCatalog(root) {
   const grid = root.querySelector('[data-catalog-grid]');
   const status = root.querySelector('[data-catalog-status]');
@@ -166,7 +167,7 @@ async function initCatalog(root) {
   apply(initial);
 }
 
-/* ---------- Course detail (course.html?slug=…) ---------- */
+/* ---------- Course detail (/course?slug=…) ---------- */
 function setMeta(name, content, attr = 'name') {
   const m = document.querySelector(`meta[${attr}="${name}"]`);
   if (m) m.setAttribute('content', content);
@@ -177,7 +178,7 @@ function landingFor(course) {
     if (matches(course, 'neet')) return LANDING.neet;
     if (matches(course, 'jee')) return LANDING.jee;
   }
-  return LANDING[course.category_slug] || '/courses/index.html';
+  return LANDING[course.category_slug] || '/courses/';
 }
 
 async function initDetail(root) {
@@ -262,12 +263,16 @@ async function initDetail(root) {
   q('[data-course-level]').textContent = course.level || '—';
   q('[data-course-landing]').href = landingFor(course);
   const demoLink = q('[data-course-demo]');
-  if (demoLink) demoLink.href = `/demo.html?course=${encodeURIComponent(title)}`;
+  if (demoLink) demoLink.href = `/demo?course=${encodeURIComponent(title)}`;
 
   document.querySelectorAll('form[data-enquiry-form]').forEach((f) => setCourseInterest(f, title));
 
+  // §39: cover, overview, outcomes, requirements, language / fee text, then the curriculum outline + JSON-LD.
+  renderCourseExtras(root, course, { formattedFee: fee });
+
   q('[data-detail-loading]').hidden = true;
   q('[data-detail-body]').hidden = false;
+  initCurriculum(course, slug);
 }
 
 export function initCourses() {

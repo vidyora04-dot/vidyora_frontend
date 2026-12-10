@@ -1,4 +1,4 @@
-// VIDYORA Live classroom (/portal/live.html?class=<id>) — §22–23, §27.
+// VIDYORA Live classroom (/portal/live?class=<id>) — §22–23, §27.
 // Pre-join (camera/mic preview, device pickers, consent notice) → WebSocket signaling + WebRTC mesh → stage + tiles,
 // chat, participants, hand raise, host moderation, shared whiteboard, in-browser recording (host).
 import { requireAuth, hasPermission, homeUrl, getMe } from '../../core/auth.js';
@@ -950,7 +950,7 @@ function enterRoom(info, { stream, mic, cam }) {
     let tone = 'rec';
     if (st.state === 'recording') text = html`<span class="lv-rec__dot" aria-hidden="true"></span> Recording ${mmss} · uploaded ${st.uploaded} part${st.uploaded === 1 ? '' : 's'} (${mb} MB)${st.retrying ? ' · connection problem, retrying…' : ''}`;
     else if (st.state === 'stopping' || st.state === 'uploading') { text = html`<span class="spinner" aria-hidden="true"></span> Saving recording… ${st.pending ? `${st.pending} part${st.pending === 1 ? '' : 's'} left to upload` : 'finishing'} (${mb} MB)${st.retrying ? ' · retrying…' : ''}. Keep this page open.`; tone = 'info'; }
-    else if (st.state === 'done') { text = html`${icon('checkCircle', 16)} Recording saved (${mb} MB). <a href="/portal/recording.html?id=${st.recording && st.recording.id}" target="_blank" rel="noopener">Watch it</a>`; tone = 'ok'; }
+    else if (st.state === 'done') { text = html`${icon('checkCircle', 16)} Recording saved (${mb} MB). <a href="/portal/recording?id=${st.recording && st.recording.id}" target="_blank" rel="noopener">Watch it</a>`; tone = 'ok'; }
     else if (st.state === 'failed') { text = html`${icon('alert', 16)} Recording failed: ${st.error || 'upload error'}`; tone = 'error'; }
     else { bar.hidden = true; return; }
     bar.className = `lv-recbar lv-recbar--${tone}`;
@@ -1064,7 +1064,7 @@ function enterRoom(info, { stream, mic, cam }) {
       statusPage({ title: 'Saving the recording…', text: 'Keep this page open until the upload finishes.' });
       try { await (S.rec.active ? stopRecording() : S.rec.pumping); } catch { /* shown by toast */ }
     }
-    const recLink = S.rec && S.rec.state === 'done' && S.rec.recording ? `/portal/recording.html?id=${S.rec.recording.id}` : '';
+    const recLink = S.rec && S.rec.state === 'done' && S.rec.recording ? `/portal/recording?id=${S.rec.recording.id}` : '';
     statusPage({ title, text, tone: rejoin ? 'info' : 'danger',
       actions: html`${rejoin ? html`<a class="btn btn--primary" href="${window.location.pathname}${window.location.search}">Rejoin class</a>` : ''}
         ${recLink ? html`<a class="btn btn--secondary" href="${recLink}">Watch the recording</a>` : ''}
@@ -1217,7 +1217,7 @@ function enterRoom(info, { stream, mic, cam }) {
         // §32: 4403 after error FORBIDDEN (not a kick) = no longer enrolled in this batch → no rejoin / reconnect.
         if (data.code === 4403 && err.code !== 'KICKED') {
           return finalPage('You can’t join this class any more', err.message || 'You are no longer enrolled in this batch. Please contact your teacher or the office.', false,
-            user.role === 'student' ? { href: '/portal/student/timetable.html', label: 'Back to my timetable' } : null);
+            user.role === 'student' ? { href: '/portal/student/timetable', label: 'Back to my timetable' } : null);
         }
         switch (data.code) {
           case 4000: return finalPage('The class has ended', 'Thank you for joining. Recordings, if any, appear in your recordings list.');

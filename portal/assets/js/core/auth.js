@@ -53,14 +53,14 @@ export function homeArea(user) {
 
 export function homeUrl(user) {
   const area = homeArea(user);
-  return area ? `/portal/${area}/` : '/portal/profile.html';
+  return area ? `/portal/${area}/` : '/portal/profile';
 }
 
 /**
  * Guard for every protected page.
- *  - not logged in        → /portal/login.html?next=<current>
- *  - lacks the permission → /portal/403.html
- *  - role requires 2FA but none is set up (§35.3) → /portal/security-setup.html?next=<current>
+ *  - not logged in        → /portal/login?next=<current>
+ *  - lacks the permission → /portal/403
+ *  - role requires 2FA but none is set up (§35.3) → /portal/security-setup?next=<current>
  * `permission` may be a string or an array (any-of).
  * Resolves to the user, or never resolves when redirecting.
  */
@@ -70,14 +70,14 @@ export async function requireAuth({ permission } = {}) {
     window.location.replace(loginUrl());
     return new Promise(() => {});
   }
-  if (user.two_factor_setup_required && !/\/security-setup\.html$/.test(window.location.pathname)) {
+  if (user.two_factor_setup_required && !/\/security-setup(\.html)?$/.test(window.location.pathname)) {
     window.location.replace(securitySetupUrl());
     return new Promise(() => {});
   }
   const perms = Array.isArray(permission) ? permission : (permission ? [permission] : []);
   if (perms.length && !hasAny(user, perms)) {
     const from = encodeURIComponent(window.location.pathname);
-    window.location.replace(`/portal/403.html?from=${from}`);
+    window.location.replace(`/portal/403?from=${from}`);
     return new Promise(() => {});
   }
   return user;
@@ -99,12 +99,14 @@ export async function logout() {
   } catch { /* cookie may already be gone — continue */ }
   mePromise = null;
   clearExamBackups();
-  window.location.replace('/portal/login.html');
+  window.location.replace('/portal/login');
 }
 
 /**
  * Validate a `?next=` value: only same-origin paths under /portal/ are allowed
  * (prevents open redirects such as //evil.com or https://evil.com).
+ * §37: legacy `.html` values (old bookmarks / emails) are accepted and normalised to the clean URL
+ * (/portal/admin/users.html → /portal/admin/users, /portal/admin/index.html → /portal/admin/).
  */
 export function safeNext(next) {
   if (!next || typeof next !== 'string') return null;
@@ -114,8 +116,12 @@ export function safeNext(next) {
     const url = new URL(next, window.location.origin);
     if (url.origin !== window.location.origin) return null;
     if (!url.pathname.startsWith('/portal/')) return null;
-    if (/\/portal\/(login|register)\.html$/.test(url.pathname)) return null;
-    return url.pathname + url.search + url.hash;
+    let path = url.pathname;
+    if (path.includes('/.') || path.includes('//')) return null;
+    if (/\.html$/.test(path)) path = path.slice(0, -'.html'.length);
+    if (/\/index$/.test(path)) path = path.slice(0, -'index'.length);
+    if (/^\/portal\/(login|register)\/?$/.test(path)) return null;
+    return path + url.search + url.hash;
   } catch {
     return null;
   }

@@ -13,8 +13,8 @@ const KEYS = 'ABCDEF';
 const AUTOSAVE_MS = 20e3;
 const DEBOUNCE_MS = 1500;
 const id = getQuery().id;
-const testsHref = '/portal/student/tests.html';
-const resultHref = `/portal/student/result.html?id=${encodeURIComponent(id || '')}`;
+const testsHref = '/portal/student/tests';
+const resultHref = `/portal/student/result?id=${encodeURIComponent(id || '')}`;
 
 const S = {
   title: 'Test',

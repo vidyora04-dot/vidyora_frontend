@@ -125,7 +125,7 @@ async function convertEnquiry(x) {
         <div class="secret"><code>${temp}</code><button type="button" class="btn btn--secondary btn--sm" data-copy="${temp}" data-copy-msg="Password copied.">${icon('copy', 15)} Copy</button></div>
         <span class="field__help">${icon('alert', 13)} This password is shown only once. Share it securely and ask the student to change it after signing in.</span></div>`
       : html`<p class="text-sm mb-0">They can sign in with the password you set.</p>`}
-      <p class="text-sm text-muted mt-4 mb-0">Next step: enrol them in a batch from <a href="/portal/admin/batches.html">Batches</a>.</p>`,
+      <p class="text-sm text-muted mt-4 mb-0">Next step: enrol them in a batch from <a href="/portal/admin/batches">Batches</a>.</p>`,
     footer: html`<button type="button" class="btn btn--primary" data-done>Done</button>`,
     initialFocus: temp ? '[data-copy]' : '[data-done]',
   });

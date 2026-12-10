@@ -1,4 +1,4 @@
-// Recording player: /portal/recording.html?id=<id> (any signed-in user; the API decides access).
+// Recording player: /portal/recording?id=<id> (any signed-in user; the API decides access).
 import { bootPage, pageHeader } from '../core/shell.js';
 import { api, apiUrl } from '../core/api.js';
 import { hasPermission, homeArea } from '../core/auth.js';
@@ -16,7 +16,7 @@ const { user, content } = await bootPage({ area: 'account', page: 'recording', t
 
 const isStaff = hasPermission(user, 'recordings.read');
 const area = homeArea(user);
-const backHref = area === 'student' || !isStaff ? '/portal/student/recordings.html' : `/portal/${area === 'teacher' ? 'teacher' : 'admin'}/recordings.html`;
+const backHref = area === 'student' || !isStaff ? '/portal/student/recordings' : `/portal/${area === 'teacher' ? 'teacher' : 'admin'}/recordings`;
 const backLink = html`<a class="btn btn--ghost btn--sm" href="${backHref}" id="rec-back">${icon('chevronLeft', 16)} All recordings</a>`;
 
 const rawId = getQuery().id || '';

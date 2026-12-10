@@ -1,4 +1,4 @@
-/* VIDYORA portal — AI study assistant (ai.html) + admin AI settings (admin/ai.html) */
+/* VIDYORA portal — AI study assistant (/portal/ai) + admin AI settings (admin/ai) */
 
 .ai-usage { margin-bottom: var(--sp-4); max-width: 520px; }
 .ai-usage:empty { display: none; }

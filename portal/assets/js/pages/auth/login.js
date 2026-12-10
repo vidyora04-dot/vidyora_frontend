@@ -28,7 +28,7 @@ function destination(user) {
 /** Where to go after a full sign-in: forced 2FA enrollment first when the role policy requires it (§35.3). */
 function afterLogin(user) {
   const dest = destination(user);
-  if (user && user.two_factor_setup_required) return `/portal/security-setup.html?next=${encodeURIComponent(dest)}`;
+  if (user && user.two_factor_setup_required) return `/portal/security-setup?next=${encodeURIComponent(dest)}`;
   return dest;
 }
 
@@ -58,7 +58,7 @@ function afterLogin(user) {
           ${formAlert()}
           ${fields.map(renderField)}
           <button type="submit" class="btn btn--primary btn--block">Sign in</button>
-          <a class="text-sm" href="/portal/forgot-password.html" style="justify-self:end">Forgot password?</a>
+          <a class="text-sm" href="/portal/forgot-password" style="justify-self:end">Forgot password?</a>
         </form>
         <div id="login-notice" role="status" aria-live="polite"></div>
         ${isDevHost() ? html`<aside class="demo-box" aria-label="Demo accounts (development only)">
@@ -67,7 +67,7 @@ function afterLogin(user) {
           <ul>${DEMO.map(([email, label]) => html`<li><button type="button" data-demo="${email}">${email}</button> <span class="text-muted">— ${label}</span></li>`)}</ul>
         </aside>` : ''}
         <div class="auth__links">
-          <span>New student? <a href="/portal/register.html">Create an account</a></span>
+          <span>New student? <a href="/portal/register">Create an account</a></span>
           <a href="/">← Back to website</a>
         </div>
         </div>

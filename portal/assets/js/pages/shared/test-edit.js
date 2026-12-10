@@ -23,7 +23,7 @@ export function parseOptions(o) {
 export function testEditPage({ user, content, area }) {
   const canManage = hasPermission(user, 'tests.manage');
   const id = getQuery().id;
-  const listHref = `/portal/${area}/tests.html`;
+  const listHref = `/portal/${area}/tests`;
   let test = null;
 
   if (!id || !/^\d+$/.test(id)) {

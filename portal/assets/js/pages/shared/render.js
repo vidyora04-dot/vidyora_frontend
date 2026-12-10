@@ -16,8 +16,15 @@ export function classEnd(c) { return classStart(c) + (Number(c.duration_min) || 
 export function isLiveRoom(c) {
   if (!c) return false;
   if (c.meeting_provider) return c.meeting_provider === 'vidyora_live';
-  return /^\/portal\/live\.html\?/.test(String(c.join_url || ''));
+  return /^\/portal\/live(\.html)?\?/.test(String(c.join_url || ''));
 }
+
+/** §38 provider keys whose meetings VIDYORA creates at Zoom / Google Meet / Microsoft Teams. */
+export const PROVIDER_MEETINGS = ['zoom', 'google_meet', 'teams'];
+const PROVIDER_NAMES = { vidyora_live: 'VIDYORA Live', jitsi: 'Jitsi Meet', zoom: 'Zoom', google_meet: 'Google Meet', teams: 'Microsoft Teams', external: 'Other link' };
+export function providerName(key) { return PROVIDER_NAMES[key] || (key ? titleCase(key) : ''); }
+/** True when the class runs on a connected provider (Zoom / Meet / Teams). */
+export function isProviderMeeting(c) { return !!c && (PROVIDER_MEETINGS.includes(c.meeting_provider) || !!(c.meeting && PROVIDER_MEETINGS.includes(c.meeting.provider))); }
 
 export function joinState(c, now = Date.now(), { student = false } = {}) {
   const url = safeLink(c.join_url) || safeUrl(c.meeting_url);
@@ -56,6 +63,7 @@ export function classMeta(c) {
     pick(c, 'batch_name'),
     pick(c, 'subject_name', 'subject'),
     pick(c, 'teacher_name') ? `with ${c.teacher_name}` : null,
+    PROVIDER_MEETINGS.includes(c.meeting_provider) ? `on ${providerName(c.meeting_provider)}` : null, // §38
   ].filter(Boolean);
 }
 
@@ -118,10 +126,10 @@ export function bindStudentJoin(root) {
     el.disabled = true;
     try {
       const res = await api.post(`/student/classes/${el.dataset.joinClass}/join`, {});
-      // v4: join_url is the VIDYORA Live room (/portal/live.html?class=…) or an external link; meeting_url is the v2 field.
+      // v4: join_url is the VIDYORA Live room (/portal/live?class=…) or an external link; meeting_url is the v2 field.
       const url = safeLink(res && res.join_url) || safeUrl(res && res.meeting_url);
       if (!url) throw Object.assign(new Error('The meeting link for this class isn’t available yet. Please try again in a minute.'), { code: 'NO_LINK' });
-      if (res && (res.meeting_provider === 'vidyora_live' || /^\/portal\/live\.html\?/.test(String(res.join_url || '')))) {
+      if (res && (res.meeting_provider === 'vidyora_live' || /^\/portal\/live(\.html)?\?/.test(String(res.join_url || '')))) {
         if (tab && !tab.closed) tab.close();
         window.location.assign(url);
         return;

@@ -1,5 +1,5 @@
 // Assignments manager shared by admin and teacher pages: list + filters, create/edit (optional attachment),
-// publish / close / delete. Submissions + grading live on assignment.html?id= (assignment-detail.js).
+// publish / close / delete. Submissions + grading live on assignment?id= (assignment-detail.js).
 import { pageHeader } from '../../core/shell.js';
 import { api, upload, apiUrl } from '../../core/api.js';
 import { hasPermission } from '../../core/auth.js';
@@ -33,7 +33,7 @@ export function dueLabel(dueAt, { done = false } = {}) {
   return html`<span class="due ${tone}" title="${fmtDateTime(dueAt)} IST">${icon('clock', 13)} ${past ? `Due ${rel}` : `Due ${rel}`}</span>`;
 }
 
-export const detailHref = (area, a) => `/portal/${area}/assignment.html?id=${encodeURIComponent(a.id)}`;
+export const detailHref = (area, a) => `/portal/${area}/assignment?id=${encodeURIComponent(a.id)}`;
 export const gradesCsvUrl = (a) => apiUrl('/exports/assignment-grades.csv', { assignment_id: a.id });
 export const canExportGrades = (user) => hasPermission(user, 'reports.export') || hasPermission(user, 'assignments.read');
 

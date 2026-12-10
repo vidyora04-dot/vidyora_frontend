@@ -24,7 +24,7 @@ setHtml(content, html`${pageHeader('YouTube channel', 'Connect the institute’s
   <section class="card card--pad yt-guide" aria-labelledby="yt-guide-title" id="yt-guide"></section>
   <section class="card" aria-labelledby="yt-queue-title">
     <div class="card__header"><h2 id="yt-queue-title" class="yt-h2">Publish queue</h2>
-      <a class="btn btn--ghost btn--sm" href="/portal/admin/recordings.html">${icon('video', 15)} All recordings</a></div>
+      <a class="btn btn--ghost btn--sm" href="/portal/admin/recordings">${icon('video', 15)} All recordings</a></div>
     <div id="yt-queue" aria-live="polite"></div>
   </section>`);
 
@@ -169,7 +169,7 @@ async function fetchQueue() {
 }
 function renderQueue(items) {
   const columns = [
-    { label: 'Recording', render: (r) => html`<div class="rec-cell"><div class="cell-title"><a href="/portal/recording.html?id=${encodeURIComponent(r.id)}">${r.title || 'Untitled recording'}</a></div>
+    { label: 'Recording', render: (r) => html`<div class="rec-cell"><div class="cell-title"><a href="/portal/recording?id=${encodeURIComponent(r.id)}">${r.title || 'Untitled recording'}</a></div>
       ${recContext(r).length ? html`<div class="cell-sub">${recContext(r).join(' · ')}</div>` : ''}</div>` },
     { label: 'Privacy', render: (r) => (r.youtube_privacy ? html`<span class="badge badge--plain">${{ private: 'Private', unlisted: 'Unlisted', public: 'Public' }[r.youtube_privacy] || r.youtube_privacy}</span>` : '—') },
     { label: 'YouTube', render: (r) => youtubeCell(r) },

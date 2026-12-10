@@ -131,7 +131,7 @@ function render(me) {
 
 function signInAgain() {
   toast('Password changed — please sign in again.', 'info');
-  setTimeout(() => window.location.assign(loginUrl('/portal/profile.html')), 1200);
+  setTimeout(() => window.location.assign(loginUrl('/portal/profile')), 1200);
 }
 
 /* ---------------- Avatar ---------------- */

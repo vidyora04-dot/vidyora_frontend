@@ -42,7 +42,7 @@ function render(items) {
           <div class="list__meta">${classMeta(c).map((m) => html`<span>${m}</span>`)}</div></div>
         <div class="list__aside">${classStatusBadge(c)}
           ${state.scope === 'upcoming' ? joinButton(c, { student: true })
-            : rec && /^\/portal\/recording\.html\?/.test(String(c.recording_url)) ? html`<a class="btn btn--secondary btn--sm" href="${c.recording_url}" data-watch-recording>${icon('play', 15)} Watch recording</a>`
+            : rec && /^\/portal\/recording(\.html)?\?/.test(String(c.recording_url)) ? html`<a class="btn btn--secondary btn--sm" href="${c.recording_url}" data-watch-recording>${icon('play', 15)} Watch recording</a>`
             : rec ? html`<a class="btn btn--secondary btn--sm" href="${rec}" target="_blank" rel="noopener noreferrer">${icon('play', 15)} Watch recording<span class="sr-only"> (new tab)</span></a>`
             : html`<span class="text-xs text-muted">${c.status === 'cancelled' ? 'Cancelled' : 'Recording not available'}</span>`}
         </div></li>`;

@@ -2,7 +2,7 @@
  * Upcoming free live sessions from GET /api/v1/public/free-sessions.
  *
  * Hooks:
- *   <div data-free-sessions></div>   full list with a "Reserve my seat" form per session (free-sessions.html)
+ *   <div data-free-sessions></div>   full list with a "Reserve my seat" form per session (/free-sessions)
  *   <section data-free-strip [data-category="competitive"] [data-match="neet"] hidden>
  *       … <div data-free-strip-list></div> …
  *   </section>                       compact promo strip; stays hidden when there is nothing upcoming
@@ -114,7 +114,7 @@ function reserveForm(s) {
     interest, message,
     el('div', { 'data-form-status': '', class: 'alert', role: 'status', 'aria-live': 'polite', tabindex: '-1', hidden: '' }),
     el('button', { class: 'btn btn--primary btn--block', type: 'submit', text: 'Reserve my free seat' }),
-    el('p', { class: 'form__note', html: 'Free &mdash; no payment needed. We will call to confirm and share the joining link. See our <a href="/privacy.html">privacy policy</a>.' }),
+    el('p', { class: 'form__note', html: 'Free &mdash; no payment needed. We will call to confirm and share the joining link. See our <a href="/privacy">privacy policy</a>.' }),
   );
   bindForm(form);
   return form;
@@ -176,7 +176,7 @@ async function initList(container) {
     retry.addEventListener('click', () => initList(container));
     container.replaceChildren(statusBox('error', 'We could not load the session list',
       'Please check your connection and try again. You can always book a free demo class instead.',
-      [retry, el('a', { class: 'btn btn--primary', href: '/demo.html', text: 'Book a free demo' })]));
+      [retry, el('a', { class: 'btn btn--primary', href: '/demo', text: 'Book a free demo' })]));
     container.removeAttribute('aria-busy');
     return;
   }
@@ -184,7 +184,7 @@ async function initList(container) {
   if (!sessions.length) {
     container.replaceChildren(statusBox('empty', 'No free sessions are scheduled right now',
       'New free sessions are announced regularly. Meanwhile, book a free demo class and experience a small live batch.',
-      [el('a', { class: 'btn btn--primary', href: '/demo.html', text: 'Book a free demo' })]));
+      [el('a', { class: 'btn btn--primary', href: '/demo', text: 'Book a free demo' })]));
     return;
   }
   container.replaceChildren(...sessions.map(sessionCard));
@@ -221,7 +221,7 @@ async function initStrip(section) {
     const t = formatIST(s.starts_at);
     const dur = durationText(s.duration_min);
     return el('li', {},
-      el('a', { class: 'strip-item', href: `/free-sessions.html#session-${s.id}` },
+      el('a', { class: 'strip-item', href: `/free-sessions#session-${s.id}` },
         dateBadge(t),
         el('span', { class: 'strip-item__body' },
           el('strong', { text: s.title || sessionLabel(s) || 'Free live session' }),

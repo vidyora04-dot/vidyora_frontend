@@ -11,7 +11,7 @@ const { content } = await bootPage({ area: 'student', page: 'tests', permission:
 
 const KEYS = 'ABCDEF';
 const id = getQuery().id;
-const back = html`<p class="mb-4"><a href="/portal/student/tests.html" class="text-sm">${icon('chevronLeft', 14)} My tests</a></p>`;
+const back = html`<p class="mb-4"><a href="/portal/student/tests" class="text-sm">${icon('chevronLeft', 14)} My tests</a></p>`;
 
 const parseOptions = (o) => {
   if (Array.isArray(o)) return o.map((x) => String(x ?? ''));

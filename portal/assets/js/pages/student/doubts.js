@@ -149,7 +149,7 @@ async function loadAiCard() {
       <li>Not sure about an answer? Use <strong>Ask my teacher</strong> to send it here as a doubt.</li>
     </ul>
     ${limit ? html`<p class="text-xs text-muted">${used} of ${limit} questions used today</p>` : ''}
-    <a class="btn btn--primary btn--block mt-4" href="/portal/ai.html">${icon('sparkles', 16)} Open AI study assistant</a>`);
+    <a class="btn btn--primary btn--block mt-4" href="/portal/ai">${icon('sparkles', 16)} Open AI study assistant</a>`);
 }
 
 loadList();

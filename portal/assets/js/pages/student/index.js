@@ -18,8 +18,8 @@ const hour = Number(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata
 const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
 setHtml(content, html`<div class="welcome"><div><h1>${greet}, ${first}!</h1><p>Learn. Grow. Achieve. — here’s your day at VIDYORA.</p></div>
-  <div class="row"><a class="btn btn--primary" href="/portal/student/timetable.html">${icon('calendar', 16)} My timetable</a>
-  <a class="btn btn--secondary" href="/portal/student/progress.html">${icon('trending', 16)} My progress</a></div></div><div id="dash"></div>`);
+  <div class="row"><a class="btn btn--primary" href="/portal/student/timetable">${icon('calendar', 16)} My timetable</a>
+  <a class="btn btn--secondary" href="/portal/student/progress">${icon('trending', 16)} My progress</a></div></div><div id="dash"></div>`);
 const root = content.querySelector('#dash');
 bindStudentJoin(root);
 
@@ -31,7 +31,7 @@ function testsCard(tests) {
     .sort((a, b) => TEST_STATE[a.state] - TEST_STATE[b.state] || new Date(a.available_from || 0) - new Date(b.available_from || 0))
     .slice(0, 5);
   return html`<section class="card" aria-labelledby="t-h">
-    <div class="card__header"><h2 id="t-h">Upcoming tests</h2><a class="btn btn--ghost btn--sm" href="/portal/student/tests.html">All tests ${icon('chevronRight', 14)}</a></div>
+    <div class="card__header"><h2 id="t-h">Upcoming tests</h2><a class="btn btn--ghost btn--sm" href="/portal/student/tests">All tests ${icon('chevronRight', 14)}</a></div>
     ${tests === null ? html`<p class="text-muted text-sm card__body mb-0">Tests couldn’t be loaded right now.</p>`
       : open.length ? html`<ul class="list">${open.map((t) => html`<li class="list__item">
         <div class="list__main"><div class="list__title">${t.title}</div>
@@ -39,8 +39,8 @@ function testsCard(tests) {
             <span>${t.duration_min} min · ${fmtNumber(t.question_count)} Qs</span>
             ${t.state === 'upcoming' && t.available_from ? html`<span>Opens ${fmtRelative(t.available_from)}</span>` : ''}
             ${t.state !== 'upcoming' && t.available_until ? html`<span>Due ${fmtDateTime(t.available_until)}</span>` : ''}</div></div>
-        <div class="list__aside">${t.state === 'in_progress' ? html`<a class="btn btn--primary btn--sm" href="/portal/student/test.html?id=${t.id}">Resume</a>`
-          : t.state === 'available' ? html`<a class="btn btn--primary btn--sm" href="/portal/student/tests.html#start-${t.id}">Start</a>`
+        <div class="list__aside">${t.state === 'in_progress' ? html`<a class="btn btn--primary btn--sm" href="/portal/student/test?id=${t.id}">Resume</a>`
+          : t.state === 'available' ? html`<a class="btn btn--primary btn--sm" href="/portal/student/tests#start-${t.id}">Start</a>`
           : badge('Upcoming', 'info')}</div></li>`)}</ul>`
       : emptyState({ icon: 'clipboard', title: 'No upcoming tests', text: 'New tests from your teachers will appear here.', compact: true })}
   </section>`;
@@ -50,7 +50,7 @@ function latestResultCard(progress) {
   const latest = progress && progress.recent[0];
   return html`<section class="card card--pad" aria-labelledby="lr-h">
     <div class="row row--between"><h2 id="lr-h" style="font-size:1rem;margin:0">${icon('award', 18)} Latest result</h2>
-      ${latest && latest.test_id ? html`<a class="btn btn--ghost btn--sm" href="/portal/student/result.html?id=${latest.test_id}">View ${icon('chevronRight', 14)}</a>` : ''}</div>
+      ${latest && latest.test_id ? html`<a class="btn btn--ghost btn--sm" href="/portal/student/result?id=${latest.test_id}">View ${icon('chevronRight', 14)}</a>` : ''}</div>
     ${latest ? html`<p class="mb-0" style="margin-top:8px"><strong>${latest.title}</strong><br>
         <span class="text-sm text-muted">${latest.score !== undefined && latest.score !== null ? `${fmtScore(latest.score)}${latest.max_score ? ` / ${fmtScore(latest.max_score)}` : ''} marks · ` : ''}${fmtDate(latest.submitted_at)}</span></p>
         <div class="mt-4">${meter(latest.percentage, { label: 'Latest score' })}</div>`
@@ -58,14 +58,14 @@ function latestResultCard(progress) {
   </section>`;
 }
 
-// v4: latest ready recordings → /portal/recording.html?id= (player)
+// v4: latest ready recordings → /portal/recording?id= (player)
 function recordingsCard(recs) {
   if (!recs || !recs.length) return '';
   return html`<section class="card" aria-labelledby="rec-h">
-    <div class="card__header"><h2 id="rec-h">Latest recordings</h2><a class="btn btn--ghost btn--sm" href="/portal/student/recordings.html">All recordings ${icon('chevronRight', 14)}</a></div>
+    <div class="card__header"><h2 id="rec-h">Latest recordings</h2><a class="btn btn--ghost btn--sm" href="/portal/student/recordings">All recordings ${icon('chevronRight', 14)}</a></div>
     <ul class="list">${recs.slice(0, 3).map((r) => html`<li class="list__item"><div class="list__main"><div class="list__title">${r.title}</div>
       <div class="list__meta"><span>${pick(r, 'course_title') || ''}</span>${pick(r, 'subject_name') ? html`<span>${r.subject_name}</span>` : ''}<span>${fmtDate(r.recorded_at || r.created_at)}</span></div></div>
-      <div class="list__aside"><a class="btn btn--secondary btn--sm" href="/portal/recording.html?id=${r.id}" data-watch-recording="${r.id}">${icon('play', 14)} Watch recording</a></div></li>`)}</ul>
+      <div class="list__aside"><a class="btn btn--secondary btn--sm" href="/portal/recording?id=${r.id}" data-watch-recording="${r.id}">${icon('play', 14)} Watch recording</a></div></li>`)}</ul>
   </section>`;
 }
 
@@ -81,16 +81,16 @@ function render(s) {
   const availableTests = (s.tests || []).filter((t) => t.state === 'available' || t.state === 'in_progress').length;
   setHtml(root, html`
     <div class="stats">
-      ${statTile({ label: 'Enrolled batches', value: fmtNumber(d.enrollments_count ?? 0), icon: 'grad', href: '/portal/student/courses.html' })}
-      ${statTile({ label: 'Upcoming classes', value: fmtNumber(upcoming.length), icon: 'video', tone: 'navy', href: '/portal/student/timetable.html' })}
-      ${statTile({ label: 'Attendance', value: p ? fmtPercent(att) : '—', icon: 'checkAll', tone: att === null || att === undefined ? 'navy' : att >= 75 ? 'success' : 'warning', href: '/portal/student/attendance.html' })}
-      ${canTests ? statTile({ label: 'Tests to take', value: s.tests ? fmtNumber(availableTests) : '—', icon: 'clipboard', tone: availableTests ? 'warning' : '', href: '/portal/student/tests.html' }) : ''}
-      ${statTile({ label: 'Open doubts', value: fmtNumber(openDoubts), icon: 'message', tone: openDoubts ? 'warning' : '', href: '/portal/student/doubts.html' })}
+      ${statTile({ label: 'Enrolled batches', value: fmtNumber(d.enrollments_count ?? 0), icon: 'grad', href: '/portal/student/courses' })}
+      ${statTile({ label: 'Upcoming classes', value: fmtNumber(upcoming.length), icon: 'video', tone: 'navy', href: '/portal/student/timetable' })}
+      ${statTile({ label: 'Attendance', value: p ? fmtPercent(att) : '—', icon: 'checkAll', tone: att === null || att === undefined ? 'navy' : att >= 75 ? 'success' : 'warning', href: '/portal/student/attendance' })}
+      ${canTests ? statTile({ label: 'Tests to take', value: s.tests ? fmtNumber(availableTests) : '—', icon: 'clipboard', tone: availableTests ? 'warning' : '', href: '/portal/student/tests' }) : ''}
+      ${statTile({ label: 'Open doubts', value: fmtNumber(openDoubts), icon: 'message', tone: openDoubts ? 'warning' : '', href: '/portal/student/doubts' })}
     </div>
     <div class="grid grid-2" style="align-items:start">
       <div class="stack">
         <section class="card" aria-labelledby="up-h">
-          <div class="card__header"><h2 id="up-h">Upcoming classes</h2><a class="btn btn--ghost btn--sm" href="/portal/student/timetable.html">Full timetable ${icon('chevronRight', 14)}</a></div>
+          <div class="card__header"><h2 id="up-h">Upcoming classes</h2><a class="btn btn--ghost btn--sm" href="/portal/student/timetable">Full timetable ${icon('chevronRight', 14)}</a></div>
           ${classList(upcoming, { join: true, student: true, empty: { text: Number(d.enrollments_count) ? 'Your teachers haven’t scheduled new classes yet.' : 'Once you are enrolled in a batch, your classes appear here.' } })}
           <div class="card__footer text-xs text-muted">${icon('info', 13)} “Join class” unlocks 15 minutes before the start time and marks your attendance.</div>
         </section>
@@ -100,7 +100,7 @@ function render(s) {
         ${latestResultCard(p)}
         ${recordingsCard(s.recordings)}
         <section class="card" aria-labelledby="mat-h">
-          <div class="card__header"><h2 id="mat-h">Recent materials</h2><a class="btn btn--ghost btn--sm" href="/portal/student/materials.html">All materials ${icon('chevronRight', 14)}</a></div>
+          <div class="card__header"><h2 id="mat-h">Recent materials</h2><a class="btn btn--ghost btn--sm" href="/portal/student/materials">All materials ${icon('chevronRight', 14)}</a></div>
           ${materials.length ? html`<ul class="list">${materials.map((m) => {
             const url = materialOpenUrl(m) || safeUrl(m.url);
             return html`<li class="list__item"><div class="list__main"><div class="list__title">${m.title}</div>
@@ -110,7 +110,7 @@ function render(s) {
         </section>
         <section class="card card--pad" aria-labelledby="dq-h">
           <div class="row row--between"><h2 id="dq-h" style="font-size:1rem;margin:0">${icon('message', 18)} Doubts</h2>
-            <a class="btn btn--primary btn--sm" href="/portal/student/doubts.html">${icon('plus', 14)} Ask a doubt</a></div>
+            <a class="btn btn--primary btn--sm" href="/portal/student/doubts">${icon('plus', 14)} Ask a doubt</a></div>
           <p class="text-muted text-sm mb-0" style="margin-top:8px">${openDoubts ? html`You have <strong>${openDoubts}</strong> doubt${openDoubts === 1 ? '' : 's'} waiting for your teacher’s answer.` : 'Stuck on something? Ask your teacher — answers appear here.'}</p>
         </section>
       </div>

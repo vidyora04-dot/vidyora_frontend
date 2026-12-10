@@ -1,4 +1,4 @@
-// Forced two-step verification enrollment (§35.3): /portal/security-setup.html?next=<portal path>.
+// Forced two-step verification enrollment (§35.3): /portal/security-setup?next=<portal path>.
 // Standalone auth-style page (no app shell — the shell calls endpoints that stay blocked until 2FA is on).
 // If 2FA is already on, or the user's role does not require it, the page continues straight to `next`.
 import { api, loginUrl } from '../../core/api.js';
@@ -13,7 +13,7 @@ registerSW();
 const app = document.getElementById('app');
 const rawNext = safeNext(new URLSearchParams(window.location.search).get('next'));
 // Never bounce back to this page itself.
-const next = rawNext && !/\/security-setup\.html/.test(rawNext) ? rawNext : null;
+const next = rawNext && !/^\/portal\/security-setup(?=[?#]|$)/.test(rawNext) ? rawNext : null;
 
 function go(user) {
   window.location.replace(next || homeUrl(user));

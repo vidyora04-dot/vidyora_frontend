@@ -68,7 +68,7 @@ async function serverCheck() {
 async function emailCheck() {
   if (!can('settings.manage')) return null;
   const [st, failed, queued] = await Promise.all([safe(api.get('/email/status')), total('/email/outbox', { status: 'failed' }), total('/email/outbox', { status: 'queued' })]);
-  if (st.error) return { key: 'email', title: 'Email', icon: 'mail', rag: 'red', summary: `Status unavailable: ${st.error.message}`, rows: [], href: '/portal/admin/email.html', linkText: 'Open email settings' };
+  if (st.error) return { key: 'email', title: 'Email', icon: 'mail', rag: 'red', summary: `Status unavailable: ${st.error.message}`, rows: [], href: '/portal/admin/email', linkText: 'Open email settings' };
   const nFailed = typeof failed === 'number' ? failed : null;
   const nQueued = typeof queued === 'number' ? queued : null;
   let rag = 'green';
@@ -79,7 +79,7 @@ async function emailCheck() {
   return {
     key: 'email', title: 'Email', icon: 'mail', rag, summary,
     rows: [['Mode', st.mode === 'smtp' ? 'SMTP' : 'Outbox only'], ['From', st.from || '—'], ['Failed (30 days)', nFailed === null ? '—' : fmtNumber(nFailed)], ['Queued', nQueued === null ? '—' : fmtNumber(nQueued)]],
-    href: '/portal/admin/email.html', linkText: 'Open email outbox',
+    href: '/portal/admin/email', linkText: 'Open email outbox',
   };
 }
 
@@ -105,7 +105,7 @@ async function storageCheck() {
 async function youtubeCheck() {
   if (!can('youtube.manage')) return null;
   const [st, failed] = await Promise.all([safe(api.get('/youtube/status')), can('recordings.read') || can('recordings.manage') ? total('/recordings', { youtube_status: 'failed' }) : Promise.resolve(null)]);
-  if (st.error) return { key: 'youtube', title: 'YouTube', icon: 'play', rag: 'red', summary: `Status unavailable: ${st.error.message}`, rows: [], href: '/portal/admin/youtube.html', linkText: 'Open YouTube settings' };
+  if (st.error) return { key: 'youtube', title: 'YouTube', icon: 'play', rag: 'red', summary: `Status unavailable: ${st.error.message}`, rows: [], href: '/portal/admin/youtube', linkText: 'Open YouTube settings' };
   let rag = 'green';
   let summary = st.channel ? `Connected to “${st.channel.title}”.` : 'Connected.';
   if (!st.configured) { rag = 'grey'; summary = 'Not set up — publishing to YouTube is unavailable (optional).'; }
@@ -115,7 +115,7 @@ async function youtubeCheck() {
     key: 'youtube', title: 'YouTube', icon: 'play', rag, summary,
     rows: [['Configured', st.configured ? 'Yes' : 'No'], ['Channel', st.channel ? st.channel.title : '—'], ['Connected since', st.connected_at ? fmtDateTime(st.connected_at) : '—'],
       ['Upload queue', fmtNumber(st.queue ?? 0)], ['Failed uploads', typeof failed === 'number' ? fmtNumber(failed) : '—']],
-    href: '/portal/admin/youtube.html', linkText: 'Open YouTube channel',
+    href: '/portal/admin/youtube', linkText: 'Open YouTube channel',
   };
 }
 
@@ -130,11 +130,11 @@ async function aiCheck() {
   return {
     key: 'ai', title: 'AI study assistant', icon: 'sparkles', rag, summary,
     rows: [['State', st.enabled ? 'Enabled' : titleCase(String(st.reason || 'off').replace(/_/g, ' '))], ...(st.model ? [['Model', st.model]] : [])],
-    href: can('ai.manage') ? '/portal/admin/ai.html' : '', linkText: 'Open AI settings',
+    href: can('ai.manage') ? '/portal/admin/ai' : '', linkText: 'Open AI settings',
   };
 }
 
-function area(page) { return `/portal/admin/${page}.html`; }
+function area(page) { return `/portal/admin/${page}`; }
 
 function renderCard(c) {
   return html`<section class="card health-card" data-rag="${c.rag}" data-check="${c.key}" aria-labelledby="h-${c.key}">

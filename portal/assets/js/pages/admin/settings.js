@@ -141,7 +141,7 @@ withStates(secRoot, () => api.get('/settings/security'), (sec) => {
       if (saved && Array.isArray(saved.require_2fa_roles)) {
         form.querySelectorAll('[name="require_2fa_roles"]').forEach((el) => { el.checked = saved.require_2fa_roles.includes(el.value); });
       }
-      if (mustEnrol) window.location.assign(`/portal/security-setup.html?next=${encodeURIComponent('/portal/admin/settings.html')}`);
+      if (mustEnrol) window.location.assign(`/portal/security-setup?next=${encodeURIComponent('/portal/admin/settings')}`);
     },
   });
 }, { skeleton: loadingState({ rows: 2 }) });

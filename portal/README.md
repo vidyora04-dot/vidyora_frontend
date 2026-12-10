@@ -14,7 +14,7 @@ portal/
 ├── live.html?class=<id>  recording.html?id=   v4: VIDYORA Live classroom, recording player
 ├── manifest.webmanifest  sw.js          PWA (scope /portal/)
 ├── admin/  {index,reports,users,courses,batches,classes,materials,tests,test-edit,assignments,assignment,
-│            enquiries,announcements,roles,settings,ai,audit,recordings,youtube,email,system-health}.html
+│            enquiries,announcements,roles,settings,ai,audit,recordings,youtube,email,system-health,integrations}.html
 ├── teacher/{index,batches,classes,materials,tests,test-edit,assignments,assignment,doubts,announcements,recordings}.html
 ├── student/{index,courses,timetable,materials,tests,test,result,assignments,doubts,progress,attendance,recordings}.html
 └── assets/
@@ -164,6 +164,33 @@ Charts (`pages/shared/charts.js`) are inline SVG/CSS without libraries: `role="i
 `<title>` tooltip per mark and a "Show as table" `<details>` fallback. Styles for these pages live in
 `assets/css/analytics.css` (linked by admin index/audit/classes/system-health, teacher index/classes, recording.html).
 E2E: `qa/specs/analytics.js`. Service worker cache bumped to `v3.4.0`.
+
+## Meeting integrations (see ../docs/ARCHITECTURE.md §38)
+
+| Area | What | API |
+|---|---|---|
+| Integrations page (`settings.manage`) | `admin/integrations.html` (menu Administration → Meeting integrations, `pages/admin/integrations.js`): one card per provider (`#int-zoom`, `#int-google_meet`, `#int-teams`, `data-connected="1\|0"`) with status badge (Connected / Not connected / Not set up), account, last test + error, meeting/import counts; credentials form (secrets are write-only password fields, "•••• saved", empty = keep; Zoom webhook secret can be removed); **Save**, **Test connection** (result in a `role=status` region), **Connect with Google** (Meet), **Disconnect** (confirm); copyable Google redirect URI and Zoom webhook URL; numbered setup guide per provider. "Recordings" card: auto import + auto YouTube privacy (off / private / unlisted). `?connected=google_meet` / `?error=<reason>` shown once | `/integrations`, `/integrations/:provider`, `/integrations/:provider/{config,test,disconnect}`, `/integrations/google_meet/connect`, `/integrations/settings` |
+| Class form | "Where will the class happen?" (`meeting_provider`): VIDYORA Live / Zoom / Google Meet / Microsoft Teams / Other link from `GET /integrations/available` (not connected → disabled "(not connected)"; falls back to VIDYORA Live + Other link). The meeting link field only shows (and is required) for Other link. `meeting_provider` is sent on create and when changed on edit; `meeting_url` only for Other link. A pending provider meeting toasts "Creating the Zoom meeting…" | `/integrations/available`, `POST/PATCH /classes` |
+| Classes list (staff) | Provider badge + "Meeting ready" / "Creating meeting…" / "Meeting failed" (+ error, **Retry**); **Start as host** (fresh host link, new tab; **Start** on a provider class marks it live and opens the host link); recording import state ("Recording: waiting for Zoom", "Importing recording…", "Recording imported" → player, "No recording found", "Import failed") + **Check now**. Re-polls every 5 s while a meeting is being created or a recording imported. The manual "Recording" link and the upload page stay as the fallback | `/classes/:id/meeting/{host,retry,recording/check}` |
+| Participation modal | Provider classes get "From the <provider> meeting": participant report (name, email, joined, left, time, matched student) or the reason it is not available; **Mark present from meeting report** (`#mark-from-report`) confirms the matched students not yet present/late, then saves them through the attendance API | `/classes/:id/meeting/participants`, `PUT /classes/:id/attendance` |
+| Students | Timetable/dashboard show "on Zoom" (etc.) in the class meta; **Join class** uses the usual `POST /student/classes/:id/join` and opens the returned provider link in a new tab; a 409 ("not ready yet") is shown as a warning toast | `/student/classes/:id/join` |
+
+E2E: `qa/specs/integrations.js` (local provider mock `backend/test/mocks/meeting-providers.js`, own isolated server).
+Service worker cache bumped to `v3.5.1`.
+
+## Course builder (see ../docs/ARCHITECTURE.md §39)
+
+| Area | What | API |
+|---|---|---|
+| Course builder list (`courses.manage` → every course; `curriculum.edit` → courses where the teacher has a batch) | `admin/course-builder.html`, `teacher/course-builder.html` (thin wrappers over `pages/shared/course-builder.js`; menu Academics / Teaching → Course builder). Search + status filter, status badge, module / lesson counts, **Open builder** (`?id=`); admins: **New course** (created as `draft`, category picker) and **Duplicate** (result shows copied modules/lessons and the `unlinked` count) | `/builder/courses`, `/categories`, `POST /courses`, `/courses/:id/duplicate` |
+| Editor (`?id=`) | Status bar: badge, totals, **Publish** (409 → `error.details` list), **Unpublish**, **Archive**, publish checklist from `publish_issues`, **Preview as student** (`/portal/learn?course=`). Course details form + cover upload/remove (course managers only). Curriculum tree: modules (optional subject) and lessons with type icon, duration, Draft/Published, Free preview and "Content missing" badges; add/edit/delete via dialogs. Lesson dialog per type: video (recording picker / YouTube link / MP4 upload with progress), notes (material picker + "Public file on website" for managers), live class / test / assignment pickers (searchable, debounced), text (Markdown with hint + escape-first preview via `pages/shared/markdown.js`; the saved `body_html` from the server is shown as-is). Reorder by HTML5 drag-and-drop **and** "Move up/down" buttons (lessons cross module boundaries), announced in an `aria-live` region; every reorder PUTs the full order and re-renders from the response (reload on error). 403 → "You can’t edit this course" | `/courses/:id/curriculum`, `/courses/:id/curriculum/order`, `/courses/:id/curriculum/sources`, `/courses/:id/{publish,unpublish,archive,cover}`, `/courses/:id/modules`, `/modules/:id`, `/modules/:id/lessons`, `/lessons/:id` |
+| Course progress (`batches.read`; teachers own batches) | `admin/course-progress.html`, `teacher/course-progress.html` (`pages/shared/course-progress.js`): batch picker (`?batch=`), summary tiles (students, average %, completed), table with progress bar, completed/total, % per module, last activity (IST); **Export CSV**. No emails. Also linked from the batch details dialog ("Curriculum progress") | `/batches`, `/batches/:id/curriculum-progress`, `/exports/curriculum-progress.csv?batch_id=` |
+
+Styles: `assets/css/course-builder.css` (linked by the four pages). Stable E2E hooks: `#cb-new-course`, `#cb-search`,
+`#cb-status`, `#cb-list`, `[data-open-course]`, `#cb-course-form`, `#cb-add-module`, `#cb-tree`, `[data-module-id]`,
+`[data-lesson-id]`, `[data-move="up"|"down"]`, `[data-action="add-lesson"|"edit-lesson"|…]`, `#cb-lesson-dialog`,
+`#cb-publish`, `#cb-unpublish`, `#cb-archive`, `#cb-preview`, `#cb-issues`, `#cb-live`, `#cp-batch`, `#cp-table`, `#cp-export`.
+E2E: `qa/specs/coursebuilder.js`. Service worker cache bumped to `v3.6.0`.
 
 ## Adding a page
 

@@ -5,8 +5,9 @@
 import { api, apiUrl } from '../../core/api.js';
 import {
   html, setHtml, icon, openModal, inlineLoading, errorState, emptyState, renderTable, badge, fmtDate, fmtTime, fmtDateTime,
-  roleLabel, fmtPercent,
+  roleLabel, fmtPercent, confirmDialog, toast, toastError, withBusy,
 } from '../../core/ui.js';
+import { providerName, PROVIDER_MEETINGS } from './render.js';
 
 const ATT_TONE = { present: 'success', late: 'warning', absent: 'danger' };
 
@@ -42,11 +43,17 @@ function timeCell(iso) {
 }
 
 export function openParticipation(cls) {
+  // §38: classes on Zoom / Google Meet / Teams also get the provider's participant report.
+  const provider = cls.meeting && PROVIDER_MEETINGS.includes(cls.meeting.provider) ? cls.meeting.provider : '';
+  let roster = [];
   const m = openModal({
     title: 'Live participation',
     description: `${cls.title} · ${fmtDate(cls.starts_at)} ${fmtTime(cls.starts_at)} (IST)`,
     size: 'lg',
-    body: html`<div id="part-body" aria-live="polite">${inlineLoading(4)}</div>`,
+    body: html`<div id="part-body" aria-live="polite">${inlineLoading(4)}</div>
+      ${provider ? html`<section class="part-meeting" id="part-meeting" aria-labelledby="part-meeting-title">
+        <h3 class="part-meeting__title" id="part-meeting-title">From the ${providerName(provider)} meeting</h3>
+        <div id="part-meeting-body" aria-live="polite">${inlineLoading(2)}</div></section>` : ''}`,
     footer: html`<a class="btn btn--ghost" id="part-csv" href="${apiUrl('/exports/participation.csv', { class_id: cls.id })}" download>${icon('download', 16)} Export CSV</a>
       <button type="button" class="btn btn--ghost" data-refresh>${icon('refresh', 16)} Refresh</button>
       <button type="button" class="btn btn--secondary" data-close>Close</button>`,
@@ -60,12 +67,85 @@ export function openParticipation(cls) {
         api.get(`/classes/${encodeURIComponent(cls.id)}/participation`),
         api.get(`/classes/${encodeURIComponent(cls.id)}/attendance`).catch(() => ({ records: [] })),
       ]);
-      render(mergeParticipation((a && a.records) || [], (p && p.participants) || []));
+      roster = (a && a.records) || [];
+      render(mergeParticipation(roster, (p && p.participants) || []));
     } catch (err) {
       setHtml(body, errorState(err, { compact: true }));
       body.querySelector('[data-retry]')?.addEventListener('click', load, { once: true });
     }
+    if (provider) loadMeeting();
   }
+
+  /* ---------- §38 provider participant report ---------- */
+  const meetingBody = () => m.el.querySelector('#part-meeting-body');
+  let toMark = [];
+  async function loadMeeting() {
+    const el = meetingBody();
+    if (!el) return;
+    setHtml(el, inlineLoading(2));
+    try {
+      const r = await api.get(`/classes/${encodeURIComponent(cls.id)}/meeting/participants`);
+      renderMeeting(r || {});
+    } catch (err) {
+      setHtml(el, errorState(err, { compact: true }));
+      el.querySelector('[data-retry]')?.addEventListener('click', loadMeeting, { once: true });
+    }
+  }
+  function renderMeeting(r) {
+    const el = meetingBody();
+    const name = providerName(provider);
+    if (r.available === false) {
+      setHtml(el, html`<p class="text-sm text-muted mb-0" id="part-meeting-reason">${r.reason || `The ${name} participant report is not available yet.`}</p>`);
+      return;
+    }
+    const people = Array.isArray(r.participants) ? r.participants : [];
+    if (!people.length) {
+      setHtml(el, html`<p class="text-sm text-muted mb-0" id="part-meeting-reason">Nobody is listed in the ${name} report.</p>`);
+      return;
+    }
+    const byId = new Map(roster.map((x) => [String(x.student_id), x]));
+    const seen = new Set();
+    // Matched students not already marked present / late (one entry per student, even with several joins).
+    toMark = people.filter((p) => p.student_id && byId.has(String(p.student_id))).filter((p) => {
+      const k = String(p.student_id);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return !['present', 'late'].includes(byId.get(k).status);
+    }).map((p) => ({ student_id: p.student_id, name: byId.get(String(p.student_id)).name || p.name }));
+    const columns = [
+      { label: 'Name', render: (p) => html`<div class="cell-title">${p.name || '—'}</div>` },
+      { label: 'Email', render: (p) => (p.email ? html`<span class="text-sm" style="overflow-wrap:anywhere">${p.email}</span>` : html`<span class="text-muted">—</span>`) },
+      { label: 'Joined', render: (p) => timeCell(p.joined_at) },
+      { label: 'Left', render: (p) => timeCell(p.left_at) },
+      { label: 'Time', render: (p) => html`<span class="nowrap">${fmtMinutes(p.seconds)}</span>` },
+      { label: 'Matched student', render: (p) => {
+        const st = p.student_id ? byId.get(String(p.student_id)) : null;
+        if (!p.student_id) return html`<span class="text-muted">Not matched</span>`;
+        return html`<span>${(st && st.name) || p.name}</span> <span class="text-xs text-muted">(by ${p.match === 'email' ? 'email' : 'name'})</span>`;
+      } },
+    ];
+    setHtml(el, html`${renderTable({ columns, rows: people, caption: `${name} participants — ${cls.title}`, compact: true })}
+      <div class="btn-group part-meeting__actions">
+        <button type="button" class="btn btn--secondary btn--sm" id="mark-from-report" ${toMark.length ? '' : html`disabled title="Every matched student is already marked present or late"`}>${icon('checkAll', 15)} Mark present from meeting report</button>
+      </div>
+      <p class="text-xs text-muted mb-0">Students are matched by email, then by exact name. Only matched students who are not yet present or late are marked.</p>`);
+  }
+  m.el.addEventListener('click', async (e) => {
+    const btn = e.target.closest('#mark-from-report');
+    if (!btn || btn.disabled || !toMark.length) return;
+    const names = toMark.map((x) => x.name).join(', ');
+    const ok = await confirmDialog({
+      title: 'Mark present from the meeting report?',
+      message: `${toMark.length === 1 ? 'This student' : `These ${toMark.length} students`} will be marked present: ${names}.`,
+      confirmText: 'Mark present',
+    });
+    if (!ok) return;
+    try {
+      await withBusy(btn, () => api.put(`/classes/${encodeURIComponent(cls.id)}/attendance`, { records: toMark.map((x) => ({ student_id: x.student_id, status: 'present' })) }));
+      toast(`${toMark.length === 1 ? '1 student' : `${toMark.length} students`} marked present.`);
+      load();
+    } catch (err) { toastError(err); }
+  });
 
   function render(rows) {
     const students = rows.filter((r) => r.role === 'student');

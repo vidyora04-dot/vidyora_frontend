@@ -146,7 +146,7 @@ export function recordingsPage({ user, content, area }) {
       { label: 'Recording', render: (r) => {
         const ctx = recContext(r);
         if (!pick(r, 'course_title', 'course_name') && courseTitle(r)) ctx.unshift(courseTitle(r));
-        return html`<div class="rec-cell"><div class="cell-title"><a href="/portal/recording.html?id=${encodeURIComponent(r.id)}">${r.title || 'Untitled recording'}</a></div>
+        return html`<div class="rec-cell"><div class="cell-title"><a href="/portal/recording?id=${encodeURIComponent(r.id)}">${r.title || 'Untitled recording'}</a></div>
           ${ctx.length ? html`<div class="cell-sub">${ctx.join(' · ')}</div>` : ''}</div>`;
       } },
       { label: 'Status', render: (r) => recStatusBadge(r.status) },
@@ -156,9 +156,9 @@ export function recordingsPage({ user, content, area }) {
       { label: 'Visibility', render: (r) => visibilityBadge(r.visibility) },
       { label: 'YouTube', render: (r) => youtubeCell(r) },
       { label: 'Recorded', render: (r) => html`<span class="nowrap">${fmtDate(pick(r, 'recorded_at', 'created_at'))}</span>` },
-      { label: 'Views', render: (r) => html`<a class="nowrap" href="/portal/recording.html?id=${encodeURIComponent(r.id)}#rec-viewers" title="Viewer analytics">${String(Number(r.view_count) || 0)}<span class="sr-only"> views of ${r.title}</span></a>` }, // §36
+      { label: 'Views', render: (r) => html`<a class="nowrap" href="/portal/recording?id=${encodeURIComponent(r.id)}#rec-viewers" title="Viewer analytics">${String(Number(r.view_count) || 0)}<span class="sr-only"> views of ${r.title}</span></a>` }, // §36
       { label: 'Actions', srOnlyLabel: true, className: 'actions', render: (r) => html`<div class="btn-group">
-        <a class="btn btn--ghost btn--sm" href="/portal/recording.html?id=${encodeURIComponent(r.id)}" data-rec-watch="${r.id}">${icon('play', 15)} Watch<span class="sr-only"> ${r.title}</span></a>
+        <a class="btn btn--ghost btn--sm" href="/portal/recording?id=${encodeURIComponent(r.id)}" data-rec-watch="${r.id}">${icon('play', 15)} Watch<span class="sr-only"> ${r.title}</span></a>
         ${canManage ? html`<button type="button" class="btn btn--ghost btn--sm" data-action="edit" data-id="${r.id}" aria-label="Edit ${r.title}">${icon('edit', 15)} Edit</button>` : ''}
         ${canPublishRow(r) && !['queued', 'uploading'].includes(r.youtube_status) ? html`<button type="button" class="btn btn--ghost btn--sm" data-action="publish" data-id="${r.id}" aria-label="Publish ${r.title} to YouTube">${icon('send', 15)} Publish to YouTube</button>` : ''}
         ${canManage ? html`<button type="button" class="btn btn--danger-ghost btn--sm" data-action="delete" data-id="${r.id}" aria-label="Delete ${r.title}">${icon('trash', 15)} Delete</button>` : ''}
@@ -523,7 +523,7 @@ export function recordingsPage({ user, content, area }) {
         const msg = `${err && err.code ? err.code : ''} ${err && err.message ? err.message : ''}`;
         if ((err && (err.status === 409 || err.status === 400)) && /youtube|channel|connect/i.test(msg)) {
           setHtml(helpEl, html`<div class="alert alert--warning" id="yt-not-connected">${icon('alert', 18)}<div>${friendlyError(err)}
-            ${canYoutube ? html` <a href="/portal/admin/youtube.html">Connect the YouTube channel</a>.` : ' Ask a super admin to connect the YouTube channel.'}</div></div>`);
+            ${canYoutube ? html` <a href="/portal/admin/youtube">Connect the YouTube channel</a>.` : ' Ask a super admin to connect the YouTube channel.'}</div></div>`);
           helpEl.hidden = false;
           const dup = form.querySelector('[data-form-alert]');
           if (dup) dup.hidden = true; // the help box already shows the message

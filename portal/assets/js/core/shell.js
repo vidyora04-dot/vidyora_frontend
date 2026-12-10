@@ -26,7 +26,7 @@ export async function bootPage({ area, page, permission, title } = {}) {
   const sections = [...(MENUS[menuArea] || []), ...MENUS.account]
     .map((s) => ({ ...s, items: s.items.filter((i) => hasPermission(user, i.permission)) }))
     .filter((s) => s.items.length);
-  const isActive = (item) => (area === 'account' ? item.href === `/portal/${page}.html` : item.key === page && !item.href.startsWith('/portal/profile') && !item.href.startsWith('/portal/notifications'));
+  const isActive = (item) => (area === 'account' ? item.href === `/portal/${page}` : item.key === page && !item.href.startsWith('/portal/profile') && !item.href.startsWith('/portal/notifications'));
 
   document.title = `${title ? `${title} · ` : ''}VIDYORA Portal`;
 
@@ -62,8 +62,8 @@ export async function bootPage({ area, page, permission, title } = {}) {
             </button>
             <div class="user-menu__panel" id="user-menu-panel" hidden>
               <div class="user-menu__head"><div class="list__title truncate">${user.name}</div><div class="text-sm text-muted truncate">${user.email}</div></div>
-              <a class="user-menu__item" href="/portal/profile.html">${icon('user', 16)} My profile</a>
-              <a class="user-menu__item" href="/portal/notifications.html">${icon('bell', 16)} Notifications</a>
+              <a class="user-menu__item" href="/portal/profile">${icon('user', 16)} My profile</a>
+              <a class="user-menu__item" href="/portal/notifications">${icon('bell', 16)} Notifications</a>
               <button type="button" class="user-menu__item" data-install hidden>${icon('smartphone', 16)} Install app</button>
               <button type="button" class="user-menu__item user-menu__item--danger" data-logout>${icon('logout', 16)} Sign out</button>
             </div>

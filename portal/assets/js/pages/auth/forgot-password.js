@@ -23,7 +23,7 @@ setHtml(app, html`<div class="auth">
         <button type="submit" class="btn btn--primary btn--block">${icon('mail', 16)} Send reset link</button>
       </form>
       <div class="auth__links">
-        <a href="/portal/login.html">← Back to sign in</a>
+        <a href="/portal/login">← Back to sign in</a>
         <a href="/">Visit website</a>
       </div>
     </div>

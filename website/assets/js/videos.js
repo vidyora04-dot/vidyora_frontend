@@ -1,5 +1,5 @@
 /**
- * Free video lessons from GET /api/v1/public/videos (videos.html).
+ * Free video lessons from GET /api/v1/public/videos (/videos).
  *
  * Hook: <section data-video-library> with [data-video-filters], [data-video-status], [data-video-grid].
  * Privacy: nothing is requested from YouTube (no thumbnail, no script, no iframe) until the visitor presses
@@ -101,15 +101,15 @@ async function initLibrary(section) {
     retry.addEventListener('click', () => initLibrary(section));
     grid.replaceChildren(statusBox('error', 'We could not load the video lessons',
       'Please check your connection and try again. You can also join a free live session.',
-      [retry, el('a', { class: 'btn btn--primary', href: '/free-sessions.html', text: 'See free sessions' })]));
+      [retry, el('a', { class: 'btn btn--primary', href: '/free-sessions', text: 'See free sessions' })]));
     return;
   }
   grid.removeAttribute('aria-busy');
   if (!videos.length) {
     grid.replaceChildren(statusBox('empty', 'Free video lessons coming soon',
       'Our teachers are preparing free lessons. Meanwhile, join a free live session or book a free demo class.',
-      [el('a', { class: 'btn btn--primary', href: '/free-sessions.html', text: 'See free sessions' }),
-        el('a', { class: 'btn btn--outline', href: '/demo.html', text: 'Book a free demo' })]));
+      [el('a', { class: 'btn btn--primary', href: '/free-sessions', text: 'See free sessions' }),
+        el('a', { class: 'btn btn--outline', href: '/demo', text: 'Book a free demo' })]));
     return;
   }
 

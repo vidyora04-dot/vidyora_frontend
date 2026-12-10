@@ -23,8 +23,8 @@ setHtml(content, html`${pageHeader('Tests', 'Chapter, weekly, monthly and mock t
   <div id="list" aria-live="polite"></div>`);
 const list = content.querySelector('#list');
 
-const testHref = (t) => `/portal/student/test.html?id=${encodeURIComponent(t.id)}`;
-const resultHref = (t) => `/portal/student/result.html?id=${encodeURIComponent(t.id)}`;
+const testHref = (t) => `/portal/student/test?id=${encodeURIComponent(t.id)}`;
+const resultHref = (t) => `/portal/student/result?id=${encodeURIComponent(t.id)}`;
 
 function windowText(t) {
   if (t.state === 'upcoming' && t.available_from) return `Opens ${fmtDateTime(t.available_from)} (${fmtRelative(t.available_from)})`;
@@ -105,7 +105,7 @@ withStates(list, async () => {
   return Array.isArray(d) ? d : (d && d.items) || [];
 }, (items) => {
   render(items);
-  // Deep link from the dashboard: tests.html#start-<id> opens the start dialog.
+  // Deep link from the dashboard: /portal/student/tests#start-<id> opens the start dialog.
   const m = /^#start-(\d+)$/.exec(window.location.hash);
   if (m) {
     history.replaceState(null, '', window.location.pathname);

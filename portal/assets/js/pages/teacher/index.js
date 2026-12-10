@@ -11,7 +11,7 @@ const { user, content } = await bootPage({ area: 'teacher', page: 'dashboard', p
 const first = firstName(user.name);
 
 setHtml(content, html`<div class="welcome"><div><h1>Welcome, ${first}</h1><p>Your batches, classes and student doubts at a glance.</p></div>
-  <a class="btn btn--primary" href="/portal/teacher/classes.html">${icon('plus', 16)} Schedule a class</a></div><div id="dash"></div>
+  <a class="btn btn--primary" href="/portal/teacher/classes">${icon('plus', 16)} Schedule a class</a></div><div id="dash"></div>
   ${hasPermission(user, 'reports.read') ? html`<section id="insights" class="insights"></section>` : ''}`);
 const root = content.querySelector('#dash');
 // §36: only when an admin granted teachers reports.read — the API scopes the numbers to this teacher's batches.
@@ -33,21 +33,21 @@ function render(d) {
   const recentTests = tests ? tests.filter((t) => t.status !== 'draft' && Number(t.attempt_count)).sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0)).slice(0, 5) : [];
   setHtml(root, html`
     <div class="stats">
-      ${statTile({ label: 'My batches', value: fmtNumber(batches.length), icon: 'layers', href: '/portal/teacher/batches.html' })}
+      ${statTile({ label: 'My batches', value: fmtNumber(batches.length), icon: 'layers', href: '/portal/teacher/batches' })}
       ${statTile({ label: 'Students', value: fmtNumber(students), icon: 'grad', tone: 'navy' })}
-      ${statTile({ label: 'Upcoming classes', value: fmtNumber(upcoming.length), icon: 'video', href: '/portal/teacher/classes.html' })}
-      ${statTile({ label: 'Open doubts', value: fmtNumber(openDoubts), icon: 'message', tone: openDoubts ? 'warning' : '', href: '/portal/teacher/doubts.html' })}
-      ${tests ? html`${statTile({ label: 'Live tests', value: fmtNumber(published.length), icon: 'clipboard', tone: 'success', href: '/portal/teacher/tests.html?status=published' })}
-        ${statTile({ label: 'Test attempts', value: fmtNumber(attempts), icon: 'award', tone: 'info', href: '/portal/teacher/tests.html' })}
-        ${statTile({ label: 'Draft tests', value: fmtNumber(drafts.length), icon: 'edit', tone: drafts.length ? 'warning' : 'navy', href: '/portal/teacher/tests.html?status=draft' })}` : ''}
+      ${statTile({ label: 'Upcoming classes', value: fmtNumber(upcoming.length), icon: 'video', href: '/portal/teacher/classes' })}
+      ${statTile({ label: 'Open doubts', value: fmtNumber(openDoubts), icon: 'message', tone: openDoubts ? 'warning' : '', href: '/portal/teacher/doubts' })}
+      ${tests ? html`${statTile({ label: 'Live tests', value: fmtNumber(published.length), icon: 'clipboard', tone: 'success', href: '/portal/teacher/tests?status=published' })}
+        ${statTile({ label: 'Test attempts', value: fmtNumber(attempts), icon: 'award', tone: 'info', href: '/portal/teacher/tests' })}
+        ${statTile({ label: 'Draft tests', value: fmtNumber(drafts.length), icon: 'edit', tone: drafts.length ? 'warning' : 'navy', href: '/portal/teacher/tests?status=draft' })}` : ''}
     </div>
     <div class="grid grid-2" style="align-items:start">
       <section class="card" aria-labelledby="up-h">
-        <div class="card__header"><h2 id="up-h">Upcoming classes</h2><a class="btn btn--ghost btn--sm" href="/portal/teacher/classes.html">Manage ${icon('chevronRight', 14)}</a></div>
+        <div class="card__header"><h2 id="up-h">Upcoming classes</h2><a class="btn btn--ghost btn--sm" href="/portal/teacher/classes">Manage ${icon('chevronRight', 14)}</a></div>
         ${classList(upcoming, { join: true })}
       </section>
       <section class="card" aria-labelledby="b-h">
-        <div class="card__header"><h2 id="b-h">My batches</h2><a class="btn btn--ghost btn--sm" href="/portal/teacher/batches.html">View all ${icon('chevronRight', 14)}</a></div>
+        <div class="card__header"><h2 id="b-h">My batches</h2><a class="btn btn--ghost btn--sm" href="/portal/teacher/batches">View all ${icon('chevronRight', 14)}</a></div>
         ${batches.length ? html`<ul class="list">${batches.map((b) => html`<li class="list__item">
             <div class="list__main"><div class="list__title">${b.name}</div><div class="list__meta"><span>${b.course_title || ''}</span>${b.schedule_note ? html`<span>${b.schedule_note}</span>` : ''}</div></div>
             <div class="list__aside">${capacity(b.enrolled_count, b.max_students)}${statusBadge(b.status || 'active')}</div></li>`)}</ul>`
@@ -55,15 +55,15 @@ function render(d) {
       </section>
     </div>
     ${tests ? html`<section class="card mt-6" aria-labelledby="tr-h">
-      <div class="card__header"><h2 id="tr-h">Tests to review</h2><a class="btn btn--ghost btn--sm" href="/portal/teacher/tests.html">All tests ${icon('chevronRight', 14)}</a></div>
+      <div class="card__header"><h2 id="tr-h">Tests to review</h2><a class="btn btn--ghost btn--sm" href="/portal/teacher/tests">All tests ${icon('chevronRight', 14)}</a></div>
       ${recentTests.length ? html`<ul class="list">${recentTests.map((t) => html`<li class="list__item">
           <div class="list__main"><div class="list__title">${t.title}</div><div class="list__meta"><span>${t.course_title || ''}</span>${t.batch_name ? html`<span>${t.batch_name}</span>` : ''}<span>${fmtNumber(t.question_count)} questions</span></div></div>
           <div class="list__aside">${badge(`${fmtNumber(t.attempt_count)} attempt${Number(t.attempt_count) === 1 ? '' : 's'}`, 'teal')}${statusBadge(t.status)}
-            <a class="btn btn--secondary btn--sm" href="/portal/teacher/test-edit.html?id=${t.id}">Open</a></div></li>`)}</ul>`
+            <a class="btn btn--secondary btn--sm" href="/portal/teacher/test-edit?id=${t.id}">Open</a></div></li>`)}</ul>`
         : emptyState({ icon: 'clipboard', title: drafts.length ? `${drafts.length} draft test${drafts.length === 1 ? '' : 's'} waiting to be published` : 'No attempts yet', text: 'Publish a test and student attempts will show up here.', compact: true,
-          action: html`<a class="btn btn--primary btn--sm" href="/portal/teacher/tests.html">${icon('plus', 15)} Create a test</a>` })}
+          action: html`<a class="btn btn--primary btn--sm" href="/portal/teacher/tests">${icon('plus', 15)} Create a test</a>` })}
     </section>` : ''}
-    ${openDoubts ? html`<div class="alert alert--warning mt-6">${icon('message', 18)}<div>You have <strong>${openDoubts}</strong> open doubt${openDoubts === 1 ? '' : 's'} waiting for an answer. <a href="/portal/teacher/doubts.html">Answer now →</a></div></div>` : ''}`);
+    ${openDoubts ? html`<div class="alert alert--warning mt-6">${icon('message', 18)}<div>You have <strong>${openDoubts}</strong> open doubt${openDoubts === 1 ? '' : 's'} waiting for an answer. <a href="/portal/teacher/doubts">Answer now →</a></div></div>` : ''}`);
 }
 withStates(root, async () => {
   const [d, tests] = await Promise.all([

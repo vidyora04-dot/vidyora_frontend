@@ -1,4 +1,4 @@
-// Two-step verification (TOTP, §35) building blocks shared by Profile → Security and /portal/security-setup.html:
+// Two-step verification (TOTP, §35) building blocks shared by Profile → Security and /portal/security-setup:
 //  · enrollFlow(): password → QR code + secret → 6-digit code → recovery codes (+ "I have saved my codes")
 //  · recoveryCodesView()/wireRecoveryCodes(): list + Download (.txt) / Print / Copy
 //  · code field helpers and friendly 2FA error messages.

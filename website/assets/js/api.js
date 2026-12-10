@@ -119,3 +119,13 @@ export function getTeachers() {
 export function getVideos() {
   return request('/public/videos');
 }
+
+/** → { modules:[{ id, title, description, lesson_count, duration_min, lessons:[{ id, title, type, duration_min, is_preview, playable }] }], totals } */
+export function getCurriculum(slug) {
+  return request(`/public/courses/${encodeURIComponent(slug)}/curriculum`);
+}
+
+/** Playable free preview → { id, title, type, duration_min, course_slug, module_title, content } (404 otherwise) */
+export function getPreviewLesson(id) {
+  return request(`/public/lessons/${encodeURIComponent(id)}`);
+}

@@ -30,7 +30,7 @@ const REASON_TEXT = {
 const { user, content } = await bootPage({ area: 'account', page: 'ai', permission: 'ai.use', title: 'AI study assistant' });
 const isStudent = user.role === 'student';
 const canEscalate = isStudent && hasPermission(user, 'doubts.ask');
-const doubtsHref = isStudent ? '/portal/student/doubts.html' : (hasPermission(user, 'doubts.answer') && user.role === 'teacher' ? '/portal/teacher/doubts.html' : '');
+const doubtsHref = isStudent ? '/portal/student/doubts' : (hasPermission(user, 'doubts.answer') && user.role === 'teacher' ? '/portal/teacher/doubts' : '');
 
 const state = {
   status: null,
@@ -99,7 +99,7 @@ function renderDisabled() {
       <p class="state__text">${isStudent ? 'Ask your question in Doubts and a teacher will answer it.' : 'An administrator can switch it on once an AI key is configured on the server.'}
         ${reason && !isStudent ? html`<br><span class="text-xs">${REASON_TEXT[reason] || `Reason: ${reason}`}</span>` : ''}</p>
       ${doubtsHref ? html`<a class="btn btn--primary" href="${doubtsHref}">${icon('message', 16)} Go to Doubts</a>` : ''}
-      ${hasPermission(user, 'ai.manage') ? html`<a class="btn btn--secondary" href="/portal/admin/ai.html">${icon('settings', 16)} AI assistant settings</a>` : ''}
+      ${hasPermission(user, 'ai.manage') ? html`<a class="btn btn--secondary" href="/portal/admin/ai">${icon('settings', 16)} AI assistant settings</a>` : ''}
     </div>
     <div class="ai-composer ai-composer--disabled" aria-hidden="true">
       <textarea class="textarea" rows="2" disabled aria-label="Message (the AI assistant is switched off)" placeholder="The AI assistant is switched off"></textarea>
@@ -320,7 +320,7 @@ function messageHtml(m) {
     ${!m._streaming && m.content ? html`<div class="ai-msg__actions">
       <button type="button" class="btn btn--ghost btn--sm" data-copy-msg="${m._key}">${icon('copy', 14)} Copy</button>
       ${canEscalate && state.current && m.id ? (m._escalated
-        ? html`<span class="text-sm ai-escalated">${icon('checkCircle', 14)} Sent to your teacher — <a href="/portal/student/doubts.html">view in Doubts</a></span>`
+        ? html`<span class="text-sm ai-escalated">${icon('checkCircle', 14)} Sent to your teacher — <a href="/portal/student/doubts">view in Doubts</a></span>`
         : state.current.course_id
           ? html`<button type="button" class="btn btn--secondary btn--sm" data-escalate="${m._key}">${icon('message', 14)} Ask my teacher</button>`
           : html`<span class="text-xs text-muted">To forward an answer to your teacher, start a conversation with a course selected.</span>`) : ''}

@@ -15,7 +15,7 @@ import { html, setHtml, icon } from '../../core/ui.js';
         If you think this is a mistake, ask a VIDYORA administrator to update your role’s permissions.</p>
       <div class="row" style="justify-content:center">
         ${user ? html`<a class="btn btn--primary" href="${homeUrl(user)}">${icon('home', 16)} Go to my dashboard</a>`
-               : html`<a class="btn btn--primary" href="/portal/login.html">Sign in</a>`}
+               : html`<a class="btn btn--primary" href="/portal/login">Sign in</a>`}
         <a class="btn btn--secondary" href="/">Website home</a>
       </div>
     </div>

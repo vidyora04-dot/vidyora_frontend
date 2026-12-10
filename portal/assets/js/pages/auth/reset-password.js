@@ -20,7 +20,7 @@ setHtml(app, html`<div class="auth">
     <div class="auth__card">
       <h1>Set a new password</h1>
       <div id="box" aria-live="polite"></div>
-      <div class="auth__links"><a href="/portal/login.html">← Back to sign in</a><a href="/portal/forgot-password.html">Request a new link</a></div>
+      <div class="auth__links"><a href="/portal/login">← Back to sign in</a><a href="/portal/forgot-password">Request a new link</a></div>
     </div>
   </main>
 </div>`);
@@ -53,7 +53,7 @@ if (!token) {
       // Strip the token from the address bar / history.
       history.replaceState(null, '', window.location.pathname);
       setHtml(box, html`<div class="alert alert--success" role="status">${icon('checkCircle', 18)}<div><strong>Password updated.</strong><br>You can now sign in with your new password.</div></div>
-        <a class="btn btn--primary btn--block mt-4" href="/portal/login.html?reset=1">Go to sign in</a>`);
+        <a class="btn btn--primary btn--block mt-4" href="/portal/login?reset=1">Go to sign in</a>`);
       box.querySelector('a.btn')?.focus();
     },
   });

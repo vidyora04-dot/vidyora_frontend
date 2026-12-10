@@ -32,7 +32,7 @@ export function announcementsPage({ content, area }) {
           <strong style="color:var(--c-ink)">Tips</strong>
           <ul style="padding-left:18px;margin:8px 0 0">
             <li>Keep the title short — it’s what people see first.</li>
-            <li>Optionally add a link to a portal page (e.g. <code>/portal/student/tests.html</code>) so people can act on it — only <code>/portal/…</code> paths are accepted.</li>
+            <li>Optionally add a link to a portal page (e.g. <code>/portal/student/tests</code>) so people can act on it — only <code>/portal/…</code> paths are accepted.</li>
             <li>Announcements can’t be edited or recalled once sent.</li>
           </ul>
         </section>
@@ -52,7 +52,7 @@ export function announcementsPage({ content, area }) {
       { name: 'batch_id', label: 'Batch', type: 'select', numeric: true, placeholder: 'Select batch', options: batches.map((b) => ({ value: b.id, label: `${b.name}${b.course_title ? ` — ${b.course_title}` : ''}` })) },
       { name: 'title', label: 'Title', required: true, maxlength: 150, full: true, placeholder: 'e.g. Physics class moved to 6 pm tomorrow' },
       { name: 'body', label: 'Message', type: 'textarea', required: true, rows: 5, maxlength: 2000, full: true },
-      { name: 'link', label: 'Link (optional)', maxlength: 500, full: true, placeholder: '/portal/student/timetable.html', help: 'Optional page inside the portal — must start with /portal/ (external links are not allowed).' },
+      { name: 'link', label: 'Link (optional)', maxlength: 500, full: true, placeholder: '/portal/student/timetable', help: 'Optional page inside the portal — must start with /portal/ (external links are not allowed).' },
     ];
     setHtml(box, html`<form class="form" id="an-form">${formAlert()}<div class="form-grid">${fields.map(renderField)}</div>
       <div class="form-actions"><button type="submit" class="btn btn--primary">${icon('send', 16)} Send announcement</button></div></form>`);
@@ -83,7 +83,7 @@ export function announcementsPage({ content, area }) {
       onSubmit: async (v) => {
         const link = (v.link || '').trim();
         if (link && !(/^\/portal\/[^\s\\]*$/.test(link) && !link.startsWith('//') && !link.includes('..') && safeLink(link))) {
-          throw Object.assign(new Error('Please check the link.'), { details: [{ field: 'link', message: 'Use a portal page path starting with /portal/ (e.g. /portal/student/tests.html). External links aren’t allowed.' }] });
+          throw Object.assign(new Error('Please check the link.'), { details: [{ field: 'link', message: 'Use a portal page path starting with /portal/ (e.g. /portal/student/tests). External links aren’t allowed.' }] });
         }
         const body = { title: v.title, body: v.body, audience: teacher ? 'batch' : v.audience };
         if (link) body.link = link;

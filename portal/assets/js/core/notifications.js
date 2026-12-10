@@ -1,5 +1,5 @@
 // In-app notifications: topbar bell (unread badge, dropdown with the latest 8, mark read, "view all")
-// plus helpers shared with /portal/notifications.html. Polls every 60 s while the tab is visible.
+// plus helpers shared with /portal/notifications. Polls every 60 s while the tab is visible.
 import { api } from './api.js';
 import { html, setHtml, icon, fmtRelative, fmtDateTime, safeLink, toastError } from './ui.js';
 
@@ -54,7 +54,7 @@ export function bellButton() {
       <div class="bell__head"><strong>Notifications</strong>
         <button type="button" class="btn btn--ghost btn--sm" data-bell-readall>${icon('checkAll', 15)} Mark all read</button></div>
       <div class="bell__list" data-bell-list aria-live="polite"></div>
-      <a class="bell__foot" href="/portal/notifications.html">View all notifications ${icon('chevronRight', 14)}</a>
+      <a class="bell__foot" href="/portal/notifications">View all notifications ${icon('chevronRight', 14)}</a>
     </div>
     <span class="sr-only" role="status" aria-live="polite" data-bell-live></span>
   </div>`;

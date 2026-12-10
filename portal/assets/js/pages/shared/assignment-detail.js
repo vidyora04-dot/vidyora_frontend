@@ -28,7 +28,7 @@ export function submissionBadge(row) {
 export function assignmentDetailPage({ user, content, area }) {
   const id = getQuery().id;
   const canManage = hasPermission(user, 'assignments.manage');
-  const listHref = `/portal/${area}/assignments.html`;
+  const listHref = `/portal/${area}/assignments`;
   let filter = 'all';
   let data = null;
 

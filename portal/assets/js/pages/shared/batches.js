@@ -141,6 +141,7 @@ export function batchesPage({ user, content, area }) {
       body: html`<div id="bd-tabs">${renderTabs([{ value: 'students', label: 'Students' }, { value: 'progress', label: 'Progress' }], 'students', 'Batch details')}</div>
         <div id="bd">${inlineLoading(4)}</div><div id="bp" hidden></div>`,
       footer: html`${can('reports.export') || can('attendance.manage') ? html`<a class="btn btn--ghost" href="${apiUrl('/exports/attendance.csv', { batch_id: b.id })}" download title="Attendance of every class in this batch (CSV)">${icon('download', 16)} Attendance CSV</a>` : ''}
+        ${can('batches.read') ? html`<a class="btn btn--ghost" href="/portal/${isTeacherView ? 'teacher' : 'admin'}/course-progress?batch=${b.id}" data-curriculum-progress>${icon('trending', 16)} Curriculum progress</a>` : ''}
         <button type="button" class="btn btn--secondary" data-close>Close</button>`,
       onClose: () => { if (changed) load(); },
     });

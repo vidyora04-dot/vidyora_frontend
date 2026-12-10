@@ -2,15 +2,15 @@
 //
 // - App shell (CSS, core JS, icons, offline page) is precached into a versioned cache.
 // - /api/ requests are NEVER intercepted or cached (always straight to the network) — no stale API data.
-// - Navigations: network-first; when offline → /portal/offline.html.
+// - Navigations: network-first; when offline → /portal/offline.
 // - Static assets under /portal/assets/: cache-first (runtime-cached on first use) in production.
 //   On localhost / 127.0.0.1 they are network-first (cache only as offline fallback) so code edits
 //   show up immediately during development.
 // - Deploying: bump VERSION. The new worker installs, the page shows a "Reload" prompt, the page posts
 //   SKIP_WAITING, the worker activates, deletes old caches and claims the open tabs.
-const VERSION = 'v3.4.0';
+const VERSION = 'v3.6.0'; // §39 course builder + course progress (menu entries)
 const CACHE = `vidyora-portal-${VERSION}`;
-const OFFLINE_URL = '/portal/offline.html';
+const OFFLINE_URL = '/portal/offline';
 const DEV = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname);
 
 const SHELL = [

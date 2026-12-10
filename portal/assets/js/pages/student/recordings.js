@@ -46,7 +46,7 @@ function card(r, deep = false) {
     <div class="text-sm">${icon('clock', 14)} ${fmtDuration(r.duration_sec)}</div>
     ${!p.watched && p.pct > 0 ? html`<div class="rec-card__progress" data-progress="${p.pct}">${meter(p.pct, { label: `Watched ${p.pct}%`, tone: 'good' })}</div>` : ''}
     <div class="rec-card__foot">
-      <a class="btn btn--primary btn--sm" href="/portal/recording.html?id=${encodeURIComponent(r.id)}" data-rec-watch="${r.id}">${icon('play', 15)} ${p.pct > 0 && !p.watched ? 'Continue' : 'Watch'}<span class="sr-only"> ${r.title}</span></a>
+      <a class="btn btn--primary btn--sm" href="/portal/recording?id=${encodeURIComponent(r.id)}" data-rec-watch="${r.id}">${icon('play', 15)} ${p.pct > 0 && !p.watched ? 'Continue' : 'Watch'}<span class="sr-only"> ${r.title}</span></a>
     </div>
   </article>`;
 }

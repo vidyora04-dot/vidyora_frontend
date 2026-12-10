@@ -1,5 +1,5 @@
 // Tests (MCQ) manager shared by admin and teacher pages: list + filters, create/edit meta,
-// publish / close / delete, results modal. Questions are edited on test-edit.html?id=.
+// publish / close / delete, results modal. Questions are edited on test-edit?id=.
 import { pageHeader } from '../../core/shell.js';
 import { api, apiUrl } from '../../core/api.js';
 import { hasPermission, getMe } from '../../core/auth.js';
@@ -194,7 +194,7 @@ export function testsPage({ user, content, area }) {
   let courses = [];
   let batches = [];
   let rowsById = new Map();
-  const editHref = (t) => `/portal/${area}/test-edit.html?id=${encodeURIComponent(t.id)}`;
+  const editHref = (t) => `/portal/${area}/test-edit?id=${encodeURIComponent(t.id)}`;
 
   setHtml(content, html`
     ${pageHeader('Tests', 'MCQ tests with automatic scoring. Create a draft, add questions, then publish it to students.',
